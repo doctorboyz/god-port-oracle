@@ -46,9 +46,9 @@ COMPOSE = ROOT / "docker-compose.ctrader-demo.yml"
 # its own verification pass (runbook in the handoff).
 IC_EXPECT = {
     "IC1": {"usd": 2200, "ctid": "49633503", "strategy_id": "mr-bet-p22-IC1",
-            "dry_run": "0"},
+            "dry_run": "0", "swing_max_spread": "50"},
     "IC2": {"usd": 500, "ctid": "49633450", "strategy_id": "mr-bet-p22-IC2",
-            "dry_run": "1"},
+            "dry_run": "1", "swing_max_spread": "30"},
 }
 
 # Champion knob matrix — mirrors the P22 champion (oracle-engine-p1).
@@ -69,7 +69,10 @@ IC_KNOBS = {
     "RR_SCALE_IN": "2.5",
     "ENTRY_HOURS": "",
     "BLOCKED_HOURS": "",
-    "SWING_MAX_SPREAD": "30",
+    # Spread gate is per-account: 26/11 คุณหมอ widened IC1 30→50 (IC demo
+    # spread ~$0.40 → 663 spread_too_wide:40>30 holds while armed); IC2
+    # stays 30 until its own deploy spec says otherwise.
+    "SWING_MAX_SPREAD": None,     # per-account swing_max_spread
     "MR_COST_MULT": "3.0",
     "SL_CAP": "12.0",
     "MAX_POSITIONS": "1",
@@ -153,6 +156,8 @@ def _expected_env(acct, spec):
     }
     # Strategy id is per-account, not the usd None-slot.
     env["STRATEGY_ID"] = spec["strategy_id"]
+    # Swing spread gate is per-account (IC1 widened to 50 on 26/11).
+    env["SWING_MAX_SPREAD"] = spec["swing_max_spread"]
     suffixed = {
         f"{k}_{acct}" if k in IC_KNOBS or k in _SUFFIXED_CTRADER_KEYS else k: v
         for k, v in env.items()
@@ -310,7 +315,10 @@ class TestChampionKnobsOnLiveObject:
         assert t.risk.risk_per_trade == 0.005
         assert t.risk.partial_tp_enabled is False
         assert t._mr_boll_threshold == 0.85
-        assert t._max_spread_points == 30
+        assert t._max_spread_points == int(spec["swing_max_spread"]), (
+            f"{acct}: swing spread gate {t._max_spread_points} != "
+            f"{spec['swing_max_spread']} (compose knob must land on the trader)"
+        )
         assert t._mr_mode is True
         assert t._ml_enabled is False
         assert t.learning_mode is False

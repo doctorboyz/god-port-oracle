@@ -85,7 +85,10 @@ services:
       # Hour gates open (mirror champion: P22 won with full occupancy)
       - ENTRY_HOURS_IC1=
       - BLOCKED_HOURS_IC1=
-      - SWING_MAX_SPREAD_IC1=30
+      # 26/11 คุณหมอ: IC demo spread ~$0.40 (40 pts) — gate 30 ตัดสัญญาณ
+      # 663 ครั้งรวบ (spread_too_wide:40>30) → ปรับ 50 ให้ผ่าน gate นี้ไป
+      # คำนวณต่อ (demo กว้างกว่าบช.จริง = conservative cost สำหรับ go-live)
+      - SWING_MAX_SPREAD_IC1=50
       - MR_COST_MULT_IC1=3.0
       - SL_CAP_IC1=12.0
       # ── position limits ──
