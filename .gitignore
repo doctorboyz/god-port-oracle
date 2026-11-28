@@ -40,5 +40,8 @@ models/*.bin
 graphify-out/
 data/farm/
 data/paper-feed/
+# Dukascopy research dataset (100MB+ of .bi5/CSV — rebuildable via
+# scripts/dukascopy/download_ticks.py, never committed; Job 17, 28/11)
+data/research/
 # era-switch backups (yfinance history snapshot 30/10/26 etc.)
 data/paper-feed.bak-*/
