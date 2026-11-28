@@ -183,6 +183,13 @@ ALLOWED_OPTIONAL: dict[str, str] = {
     # kill switches/overrides the day a calendar misprices one account.
     "MARKET_CALENDAR_FEED": "per-account calendar override optional by design; default derived from ACCOUNT_TYPE_*/IC-account naming",
     "MARKET_CLOSED_GATE": "gate kill switch/force-on optional by design; default: on for live engines, off for paper (MARKET_CLOSED_GATE_PAPER opts paper in)",
+    # Job 21 (28/11): Friday no-entry cutoff lead minutes — read-with-default
+    # by design (live_trader per-account/per-feed template +
+    # scripts/bet_engine.py per-feed/global). No compose sets them today:
+    # the 60-minute default IS the live config; the knobs exist so an era
+    # (or one account) can be re-tuned/killed without a code change.
+    "FRIDAY_NO_ENTRY_MINUTES": "era/account Friday no-entry lead, optional by design; unset -> 60 min default window (Job 21)",
+    "FRIDAY_NO_ENTRY_GATE": "gate kill switch/force-on optional by design (Job 21); default: on for live engines, off for paper (FRIDAY_NO_ENTRY_GATE_PAPER opts paper in) — mirrors MARKET_CLOSED_GATE",
 }
 
 

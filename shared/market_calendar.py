@@ -8,6 +8,8 @@ Every consumer that asks "should fresh bars exist right now?" must ask THIS
 module, not re-derive the calendar:
 
   - scripts/farm_watchdog.py      feed-stale gate (this fix)
+  - metty/execution/live_trader.py + scripts/bet_engine.py  entry gates
+    (Job 18 market-session gate + Job 21 Friday no-entry window)
   - ~/.hermes/scripts/farm_daily_check.py (Hermes imports this module in its
     next round — its local market_open() copy is hard-coded to winter hours)
 
@@ -77,10 +79,13 @@ checking, which is the safe direction).
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from typing import Optional
 from zoneinfo import ZoneInfo
 
-__all__ = ["market_open", "market_open_now", "FEED_CALENDARS"]
+__all__ = [
+    "market_open", "market_open_now", "friday_no_entry_active", "FEED_CALENDARS",
+]
 
 _CHICAGO = ZoneInfo("America/Chicago")
 
@@ -205,3 +210,70 @@ def market_open(t: datetime, feed: str = "cme") -> bool:
 def market_open_now(feed: str = "cme") -> bool:
     """Convenience wrapper: market_open at the current UTC instant."""
     return market_open(datetime.now(timezone.utc), feed=feed)
+
+
+# ── Job 21 (2026-11-28): Friday no-entry cutoff ───────────────────────────
+#
+# Evidence (VPS bet_bets): the last bet entered 2026-11-27T19:45:53 —
+# minutes before the Friday close — paying the spread with essentially no
+# bars left before the weekend. Tail-of-Friday entries are pure churn:
+# they cannot resolve before the market shuts and ride the weekend gap.
+#
+# The window is ENTRY-ONLY: exit/monitoring paths never consult it (an
+# open position is managed to its normal end through the close).
+
+#: default lead minutes (configurable per era by the callers —
+#: FRIDAY_NO_ENTRY_MINUTES_{FEED} > FRIDAY_NO_ENTRY_MINUTES)
+FRIDAY_NO_ENTRY_DEFAULT_MINUTES = 60
+
+
+def _friday_close_instant(t: datetime, feed: str) -> Optional[datetime]:
+    """Friday's close instant for `t`, in the feed's own frame — Chicago
+    local for cme (DST-shifted), fixed UTC for exness/ic — or None when
+    `t` is not a Friday in that frame."""
+    if feed == "cme":
+        local = _as_chicago(t)
+        if local.weekday() != 4:
+            return None
+        return local.replace(hour=_CLOSE_HOUR, minute=0, second=0, microsecond=0)
+    utc = _as_utc(t)
+    if utc.weekday() != 4:
+        return None
+    close_min = _EXNESS_FRIDAY_CLOSE_MIN if feed == "exness" else _IC_FRIDAY_CLOSE_MIN
+    return utc.replace(hour=close_min // 60, minute=close_min % 60,
+                        second=0, microsecond=0)
+
+
+def friday_no_entry_active(
+    t: datetime, feed: str = "cme", lead_minutes: int = FRIDAY_NO_ENTRY_DEFAULT_MINUTES,
+) -> bool:
+    """True inside Friday's no-entry window [close − lead, end of Friday].
+
+    Per ERA, from THIS calendar (the close constants are the same ones
+    market_open() prices — nobody re-derives them):
+      - cme   → Friday 16:00 America/Chicago (DST-shifted)
+      - exness→ Friday 21:00 UTC
+      - ic    → Friday 22:00 UTC (PROVISIONAL, like the rest of the IC row)
+
+    The window extends to the END of Friday (not just to the close): after
+    the close the entry paths have no fresh bars anyway, and blocking them
+    costs nothing while the weekend gap is the exact harm this guards
+    against. `lead_minutes <= 0` disables the gate entirely (kill switch).
+
+    Boundaries: the cutoff instant itself is INSIDE (a bet opened exactly
+    `lead_minutes` before close rides exactly the window we ban); one
+    minute before it is outside. Non-Fridays are never active.
+    """
+    if lead_minutes is None or lead_minutes <= 0:
+        return False
+    if feed == "cme":
+        local = _as_chicago(t)
+        close = _friday_close_instant(t, feed)
+        if close is None:
+            return False
+        return local >= close - timedelta(minutes=lead_minutes)
+    utc = _as_utc(t)
+    close = _friday_close_instant(t, feed)
+    if close is None:
+        return False
+    return utc >= close - timedelta(minutes=lead_minutes)

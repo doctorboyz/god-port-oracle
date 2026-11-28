@@ -52,7 +52,7 @@ from metty.core.db import (
 )
 from shared.events import Event, EventBus, EventType
 from shared.logging_utils import log_trade, log_signal, log_position, log_circuit_break
-from shared.market_calendar import FEED_CALENDARS, market_open
+from shared.market_calendar import FEED_CALENDARS, friday_no_entry_active, market_open
 from shared.models import Signal, SignalType, TradingMode
 
 logger = logging.getLogger(__name__)
@@ -205,6 +205,7 @@ class LiveTrader:
         self._market_gate_enabled = self._resolve_market_gate_enabled()
         self._gate_prev_open: Optional[bool] = None
         self._gate_logged_closed = False
+        self._gate_logged_friday = False
         self._broker_closed_latch = False
         # ISSUE C3: LEARNING_MODE on Real-A silently bypasses CB/cooldown/calendar/ML-veto.
         # Hard-block — never allow learning mode on real money.
@@ -855,6 +856,86 @@ class LiveTrader:
                 "holiday: entries latched off until the next session opens",
                 self.display_name, err,
             )
+
+    # ── Job 21 (2026-11-28): Friday no-entry cutoff ──────────────────────
+    # Evidence (VPS bet_bets): the bet engine opened a bet at 19:45:53 on
+    # Friday 2026-11-27 — minutes before the close — paying the spread with
+    # no bars left to resolve before the weekend. Tail-of-Friday entries
+    # are pure weekend-riding churn. This gate is ENTRY-ONLY: position
+    # management runs BEFORE it in run_once and is never touched.
+
+    #: default lead minutes of the era's Friday no-entry window (the
+    #: window itself is priced by shared/market_calendar.py per era)
+    FRIDAY_NO_ENTRY_DEFAULT_MINUTES = 60
+
+    def _friday_no_entry_lead_minutes(self) -> int:
+        """FRIDAY_NO_ENTRY_MINUTES_{ACCOUNT} > FRIDAY_NO_ENTRY_MINUTES_{feed}
+        > FRIDAY_NO_ENTRY_MINUTES > 60; <=0 disables (kill switch).
+
+        Malformed values warn and fall back to the 60-minute default —
+        fail-open on a typo silently reinstates weekend-riding entries,
+        and failing closed would freeze a whole era for a typo.
+        """
+        candidates = (
+            f"FRIDAY_NO_ENTRY_MINUTES_{self.account}",
+            f"FRIDAY_NO_ENTRY_MINUTES_{self._calendar_feed.upper()}",
+            "FRIDAY_NO_ENTRY_MINUTES",
+        )
+        for key in candidates:
+            raw = (os.environ.get(key) or "").strip()
+            if not raw:
+                continue
+            try:
+                return int(raw)
+            except ValueError:
+                logger.warning(
+                    "[%s] %s malformed: %r — using default %d minutes",
+                    self.display_name, key, raw,
+                    self.FRIDAY_NO_ENTRY_DEFAULT_MINUTES,
+                )
+                return self.FRIDAY_NO_ENTRY_DEFAULT_MINUTES
+        return self.FRIDAY_NO_ENTRY_DEFAULT_MINUTES
+
+    def _resolve_friday_gate_enabled(self) -> bool:
+        """FRIDAY_NO_ENTRY_GATE_{ACCOUNT}=0 kills the gate, =1 forces it on.
+        Default mirrors the Job 18 market gate: LIVE (dry_run=False) gated,
+        paper stays ungated — the paper farm's weekend semantics belong to
+        the pre-close window rule (WEEKEND_PRECLOSE 20:30 flatten+hold).
+        FRIDAY_NO_ENTRY_GATE_PAPER=1 opts paper in."""
+        flag = (
+            os.environ.get(f"FRIDAY_NO_ENTRY_GATE_{self.account}")
+            or os.environ.get("FRIDAY_NO_ENTRY_GATE")
+            or ""
+        ).strip()
+        if flag == "0":
+            return False
+        if flag == "1":
+            return True
+        return (not self.dry_run) or os.environ.get(
+            "FRIDAY_NO_ENTRY_GATE_PAPER", "0"
+        ) == "1"
+
+    def _friday_no_entry_gate(self, now: datetime) -> tuple[bool, str]:
+        """(allowed, reason) for the ENTRY path at UTC instant `now`.
+
+        Inside the era's Friday no-entry window → (False, reason). The
+        window [close − lead, end of Friday] comes from the ONE shared
+        calendar (per-era close constants) — never re-derived here. The
+        gate is resolved per call (env + dry_run), so a killed or paper
+        engine passes through unchanged.
+        """
+        if not self._resolve_friday_gate_enabled():
+            return True, ""
+        lead = self._friday_no_entry_lead_minutes()
+        if lead <= 0:
+            return True, ""
+        if friday_no_entry_active(now, feed=self._calendar_feed, lead_minutes=lead):
+            return False, (
+                f"friday_no_entry_window (feed={self._calendar_feed}, "
+                f"cutoff {lead} min before the close — no new entries "
+                "until Saturday)"
+            )
+        return True, ""
 
     def _get_current_quote(self) -> tuple[float, float] | None:
         """Live (bid, ask) from the MT5 bridge (ISSUE-046). None if unavailable.
@@ -2526,6 +2607,26 @@ class LiveTrader:
             }
         if self._gate_logged_closed:
             self._gate_logged_closed = False
+
+        # 2c-2. Job 21 (2026-11-28): Friday no-entry cutoff — entry path
+        # only (management above is done). A tail-of-Friday entry pays the
+        # spread and rides the weekend gap the strategy never modeled.
+        # Same policy-skip semantics as the market gate: no rejected_signals
+        # row (that table is for real rejections), ONE log per episode.
+        _fri_ok, _fri_reason = self._friday_no_entry_gate(self._gate_now())
+        if not _fri_ok:
+            if not self._gate_logged_friday:
+                logger.warning(
+                    "[%s] entry gate: %s",
+                    self.display_name, _fri_reason,
+                )
+                self._gate_logged_friday = True
+            return {
+                "action": "skip",
+                "reason": _fri_reason,
+            }
+        if self._gate_logged_friday:
+            self._gate_logged_friday = False
 
         # 3. Generate signal
         signal = self._generate_signal(candles)

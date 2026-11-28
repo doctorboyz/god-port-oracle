@@ -99,7 +99,13 @@ class _FakeConn:
 
 @pytest.fixture()
 def netref_feed(monkeypatch):
-    """A TickFeed whose rpyc.connect returns netref-style tick payloads."""
+    """A TickFeed whose rpyc.connect returns netref-style tick payloads.
+
+    enabled=True (Job 21): the bridge is default-OFF since 28/11 — these
+    tests exercise the materialization path, which only runs opted-in. The
+    default-off behavior itself is pinned in
+    tests/test_bet_tickbridge_disable_causal.py."""
+    monkeypatch.setenv("BET_TICK_BRIDGE_ENABLED", "1")
     ticks = [
         {"time": 1794411635, "bid": 4005.956, "ask": 4006.124,
          "time_msc": 1794411635738},
