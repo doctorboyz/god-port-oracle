@@ -52,6 +52,7 @@ from metty.core.db import (
 )
 from shared.events import Event, EventBus, EventType
 from shared.logging_utils import log_trade, log_signal, log_position, log_circuit_break
+from shared.market_calendar import FEED_CALENDARS, market_open
 from shared.models import Signal, SignalType, TradingMode
 
 logger = logging.getLogger(__name__)
@@ -81,6 +82,17 @@ CONTRACT_SIZE = 100.0
 
 # ML filter circuit breaker: stop trading after N consecutive ML failures
 ML_MAX_CONSECUTIVE_FAILS = 5
+
+# Job 18 (2026-11-28): broker order-rejection error substrings meaning
+# "the market is shut / the symbol is on holiday" — IC1 (cTrader, P22
+# swing, armed) answered 70× `MARKET_CLOSED Trading is not available` +
+# 26× `SYMBOL_HAS_HOLIDAY` while the engine kept re-firing order_send.
+# These latch the entry path off until the next calendar session opens.
+_BROKER_CLOSED_MARKERS = (
+    "MARKET_CLOSED",
+    "SYMBOL_HAS_HOLIDAY",
+    "Trading is not available",
+)
 
 
 @dataclass
@@ -185,6 +197,15 @@ class LiveTrader:
         self.data_dir = data_dir or Path(os.environ.get("DATA_DIR") or "data/xau-data")
         self.dry_run = dry_run
         self.learning_mode = os.environ.get("LEARNING_MODE", "0") == "1"
+        # Job 18 (2026-11-28): market-session gate for the ENTRY path.
+        # Position management (SL/TP/monitor) runs BEFORE the gate in
+        # run_once and is never touched by it. Evidence: IC1 rejected 70×
+        # MARKET_CLOSED + 26× SYMBOL_HAS_HOLIDAY at the broker.
+        self._calendar_feed = self._resolve_calendar_feed()
+        self._market_gate_enabled = self._resolve_market_gate_enabled()
+        self._gate_prev_open: Optional[bool] = None
+        self._gate_logged_closed = False
+        self._broker_closed_latch = False
         # ISSUE C3: LEARNING_MODE on Real-A silently bypasses CB/cooldown/calendar/ML-veto.
         # Hard-block — never allow learning mode on real money.
         if self.account == "A" and self.learning_mode and not self.dry_run:
@@ -735,6 +756,105 @@ class LiveTrader:
             hh, mm = 20, 30
         now = now or datetime.now(timezone.utc)
         return now.weekday() == 4 and (now.hour, now.minute) >= (hh, mm)
+
+    # ── Job 18 (2026-11-28): market-session entry gate ────────────────────
+    # Evidence: rejected_signals in oracle_ic1.db (VPS) — the engine kept
+    # computing entries and firing order_send while the market was shut:
+    # 70× `MARKET_CLOSED Trading is not available` + 26× `SYMBOL_HAS_HOLIDAY`.
+    # The gate blocks ENTRY only; position management runs before it in
+    # run_once and is never touched (Job 18 criterion 4).
+
+    def _gate_now(self) -> datetime:
+        """UTC clock for the market gate — a seam so tests can freeze it."""
+        return datetime.now(timezone.utc)
+
+    def _resolve_calendar_feed(self) -> str:
+        """Which calendar prices THIS account's entry gate.
+
+        IC/cTrader accounts (IC Markets) → "ic"; every other account trades
+        XAUUSD through the MT5 bridge on Exness → "exness".
+        MARKET_CALENDAR_FEED_{ACCOUNT} / MARKET_CALENDAR_FEED overrides.
+        All calendars live in shared/market_calendar.py — ONE source of
+        truth, no second hand-written copy anywhere.
+        """
+        env = (
+            os.environ.get(f"MARKET_CALENDAR_FEED_{self.account}")
+            or os.environ.get("MARKET_CALENDAR_FEED")
+            or ""
+        ).strip().lower()
+        if env in FEED_CALENDARS:
+            return env
+        acct_type = os.environ.get(f"ACCOUNT_TYPE_{self.account}", "").strip().lower()
+        if acct_type == "ctrader" or _is_ic_account(self.account):
+            return "ic"
+        return "exness"
+
+    def _resolve_market_gate_enabled(self) -> bool:
+        """MARKET_CLOSED_GATE_{ACCOUNT}=0 kills the gate, =1 forces it on.
+        Default: live (dry_run=False) gated; paper stays ungated (the farm's
+        weekend semantics belong to the pre-close window rule — this gate
+        rules the BROKER path). MARKET_CLOSED_GATE_PAPER=1 opts paper in."""
+        flag = (
+            os.environ.get(f"MARKET_CLOSED_GATE_{self.account}")
+            or os.environ.get("MARKET_CLOSED_GATE")
+            or ""
+        ).strip()
+        if flag == "0":
+            return False
+        if flag == "1":
+            return True
+        return (not self.dry_run) or os.environ.get(
+            "MARKET_CLOSED_GATE_PAPER", "0"
+        ) == "1"
+
+    def _market_session_gate(self, now: datetime) -> tuple[bool, str]:
+        """(allowed, reason) for the entry path at UTC instant `now`.
+
+        - Calendar shut → (False, "market_closed"): no entry computation,
+          no order_send — skip the cycle instead of rejecting a signal.
+        - Broker latched shut (it ANSWERED MARKET_CLOSED / SYMBOL_HAS_HOLIDAY
+          on an order we did send — a holiday the calendar does not model) →
+          (False, "market_closed:holiday_latch") until the NEXT session
+          opens per the calendar: a closed→open edge releases the latch, so
+          we never re-fire into the same shut session.
+        - Gate off (kill switch / ungated paper) → (True, "").
+        """
+        if not self._market_gate_enabled:
+            return True, ""
+        is_open = market_open(now, feed=self._calendar_feed)
+        if (
+            self._broker_closed_latch
+            and self._gate_prev_open is False
+            and is_open
+        ):
+            # closed→open edge = a NEW session per the calendar — retry
+            self._broker_closed_latch = False
+            logger.info(
+                "[%s] market gate: new session (feed=%s) — broker holiday "
+                "latch released",
+                self.display_name, self._calendar_feed,
+            )
+        self._gate_prev_open = is_open
+        if not is_open:
+            return False, "market_closed"
+        if self._broker_closed_latch:
+            return False, "market_closed:holiday_latch"
+        return True, ""
+
+    def _latch_broker_closed(self, err: str) -> None:
+        """The broker answered 'market closed / holiday' on an order we sent
+        — latch the entry path off until the next calendar session opens
+        (one real rejection row stays on the record; the cycles after it
+        must NOT re-fire into the same shut session)."""
+        if not self._market_gate_enabled:
+            return
+        if any(marker in (err or "") for marker in _BROKER_CLOSED_MARKERS):
+            self._broker_closed_latch = True
+            logger.warning(
+                "[%s] broker rejected the order (%s) — market closed or "
+                "holiday: entries latched off until the next session opens",
+                self.display_name, err,
+            )
 
     def _get_current_quote(self) -> tuple[float, float] | None:
         """Live (bid, ask) from the MT5 bridge (ISSUE-046). None if unavailable.
@@ -2383,6 +2503,30 @@ class LiveTrader:
                               f"(limit {_stale_limit:.0f}s)",
                 }
 
+        # 2c. Market-session entry gate (Job 18, 2026-11-28): positions were
+        # monitored above — SL/TP/exit management is DONE and never touched
+        # by this gate. From here down is entry-only: a shut market means no
+        # entry computation and no order_send (the 70× MARKET_CLOSED +
+        # 26× SYMBOL_HAS_HOLIDAY rejections in oracle_ic1.db were this gate
+        # missing). One log line per closed episode — held cycles are a
+        # skip, not a rejected_signal row (that table is for real
+        # rejections, and per-cycle rows were the spam).
+        _gate_ok, _gate_reason = self._market_session_gate(self._gate_now())
+        if not _gate_ok:
+            if not self._gate_logged_closed:
+                logger.warning(
+                    "[%s] entry gate: market_closed (%s) — no entries until "
+                    "the session reopens",
+                    self.display_name, _gate_reason,
+                )
+                self._gate_logged_closed = True
+            return {
+                "action": "skip",
+                "reason": f"market_closed: {_gate_reason} (feed={self._calendar_feed})",
+            }
+        if self._gate_logged_closed:
+            self._gate_logged_closed = False
+
         # 3. Generate signal
         signal = self._generate_signal(candles)
         if signal is None:
@@ -2920,6 +3064,10 @@ class LiveTrader:
             # Now: skip DB insert entirely on failure, log + notify, return early.
             if not order_result or not order_result.success:
                 err = order_result.error if order_result else "bridge connect failed"
+                # Job 18: a "market closed / holiday" answer latches the
+                # entry path off until the next calendar session opens —
+                # never re-fire into the same shut session.
+                self._latch_broker_closed(err)
                 logger.error(
                     "[Swing:%s] Order FAILED — no DB row inserted. err=%s dir=%s lots=%s sl=%s tp=%s",
                     self.display_name, err, direction, lots, sl, tp,

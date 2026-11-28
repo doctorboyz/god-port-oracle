@@ -79,26 +79,22 @@ DEFAULT_MAX_AGE_MIN = 30.0
 SELF_ERROR_PREFIX = "SELF-ERROR: "
 
 # ─── IC Markets XAUUSD calendar (era ic-ctrader, 2026-11-23) ──────────────
-# PROVISIONAL — verify after the first full week of bars. Derived from the
-# farm-opening dispatch (23/11): bars started flowing 23/11 01:22 UTC, so
-# no daily break has been OBSERVED yet. The provisional constants are the
-# winter-UTC hours consistent with the observed Sun 23:00 open / Fri 22:00
-# close (break daily 22:00-23:00 UTC; Sunday evening opens AT the break's
-# end, no halt after it — same shape as the Exness calendar):
-#   Sat        closed all day
-#   Sun        first bar 23:00, no halt that evening
-#   Mon-Thu    open minus the 22:00-23:00 halt
-#   Fri        last bar 21:55, weekend from 22:00
+# The IC HOURS live in shared/market_calendar.py (feed="ic") — moved there
+# Job 18 (2026-11-28) so the watchdog AND the live engine's market gate read
+# ONE calendar. The constants here are the self-VERIFICATION knobs only.
+#
+# The calendar itself is PROVISIONAL — verify after the first full week of
+# bars. Derived from the farm-opening dispatch (23/11): bars started flowing
+# 23/11 01:22 UTC, so no daily break has been OBSERVED yet. The provisional
+# hours are the winter-UTC schedule consistent with the observed Sun 23:00
+# open / Fri 22:00 close (break daily 22:00-23:00 UTC; Sunday evening opens
+# AT the break's end, no halt after it — same shape as the Exness calendar).
 # The watchdog SELF-VERIFIES once IC-era evidence spans a full week
 # (_check_ic_calendar): bars inside predicted-closed windows, or a recurring
 # unmodeled break, ALERT so the constants get updated from data — the same
 # "let the data teach" rule the Exness calendar was built on (2026-10-30).
 # Summer (US DST, ~March) shifts IC hours an hour in UTC — the self-check
-# catches that too. The Exness/DST-aware entry below stays for era bridge.
-_IC_SUNDAY_OPEN_MIN = 23 * 60
-_IC_FRIDAY_CLOSE_MIN = 22 * 60
-_IC_BREAK_START_MIN = 22 * 60
-_IC_BREAK_END_MIN = 23 * 60
+# catches that too.
 # Self-verification needs a full trading week of IC-era bars — less than
 # this keeps the calendar flagged PROVISIONAL in the OK log line.
 _IC_PROVISIONAL_DAYS = 7
@@ -200,33 +196,11 @@ def _calendar_feed() -> str:
     return "cme"
 
 
-def _ic_market_open(t: datetime) -> bool:
-    """IC Markets XAUUSD should be printing bars at UTC instant `t`.
-
-    PROVISIONAL (see the constants block above) — the era began 23/11
-    01:22 UTC, so the daily break is derived from the dispatch's winter
-    hours, not yet from observed gaps. The self-check (_check_ic_calendar)
-    verifies it once a week of bars accumulates.
-    """
-    utc = t.astimezone(timezone.utc).replace(tzinfo=None) \
-        if t.tzinfo is not None else t
-    wd, m = utc.weekday(), utc.hour * 60 + utc.minute
-    if wd == 5:
-        return False
-    if wd == 6:
-        return m >= _IC_SUNDAY_OPEN_MIN  # Sunday evening: no halt after open
-    if wd == 4:
-        return m < _IC_FRIDAY_CLOSE_MIN
-    # Mon-Thu: closed during the provisional daily halt
-    return m < _IC_BREAK_START_MIN or m >= _IC_BREAK_END_MIN
-
-
 def _market_open(t: datetime, feed: str) -> bool:
-    """Era-aware dispatch: the IC calendar lives HERE (shared/ is locked to
-    the 23/11 dispatch; the era gate is the watchdog's own concern). Every
-    other calendar comes from shared/market_calendar.py as before."""
-    if feed == "ic":
-        return _ic_market_open(t)
+    """Era-aware dispatch — every calendar (including the IC one, moved
+    here Job 18 2026-11-28) comes from shared/market_calendar.py. Kept as
+    a named seam so the era mapping (feeds vs calendar names) stays the
+    watchdog's own concern."""
     return market_open(t, feed=feed)
 
 
@@ -415,13 +389,16 @@ def _check_ic_calendar(now: datetime) -> str | None:
     if (bars[-1] - since).total_seconds() < _IC_PROVISIONAL_DAYS * 86400:
         return None  # provisional window — not enough evidence yet
 
-    closed_bars = [b for b in bars if not _ic_market_open(b)]
+    def _open(b: datetime) -> bool:
+        return market_open(b, feed="ic")
+
+    closed_bars = [b for b in bars if not _open(b)]
     if len(closed_bars) >= _IC_CLOSED_BAR_ALERT_THRESHOLD:
         first = closed_bars[0].strftime("%a %H:%M")
         return (
             f"IC calendar mismatch: {len(closed_bars)} bars inside "
-            f"predicted-closed windows (first {first} UTC) — update "
-            f"_ic_market_open in scripts/farm_watchdog.py from the data"
+            f"predicted-closed windows (first {first} UTC) — update the "
+            f"IC constants in shared/market_calendar.py from the data"
         )
 
     # Recurring unmodeled break: group interior gaps by (rounded) start minute
@@ -435,8 +412,8 @@ def _check_ic_calendar(now: datetime) -> str | None:
             # gap fully inside a modeled halt (22:00-23:00 daily) is the
             # calendar working exactly as designed.
             overlapping = any(
-                _ic_market_open(datetime(day.year, day.month, day.day,
-                                         m // 60, m % 60))
+                _open(datetime(day.year, day.month, day.day,
+                               m // 60, m % 60))
                 for m in range(start, end, 5)
             )
             if overlapping:
@@ -447,7 +424,7 @@ def _check_ic_calendar(now: datetime) -> str | None:
             return (
                 f"IC calendar mismatch: unmodeled daily break around "
                 f"{sh:02d}:{sm:02d} UTC recurring on {len(days)} days — "
-                f"update _ic_market_open in scripts/farm_watchdog.py"
+                f"update the IC constants in shared/market_calendar.py"
             )
     return None
 

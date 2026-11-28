@@ -34,10 +34,18 @@ from scripts.farm_watchdog import (
     _check_ic_calendar,
     _ic_calendar_provisional,
     _ic_era_since,
-    _ic_market_open,
 )
+from shared.market_calendar import market_open
 
 UTC = timezone.utc
+
+
+def _ic_market_open(t: datetime) -> bool:
+    """The IC calendar, now shared (Job 18, 2026-11-28): feed="ic" in
+    shared/market_calendar.py — the watchdog keeps only its self-verify
+    knobs. Boundaries below are SPEC-derived (23/11 dispatch), so they
+    test the shared constants, not a local copy."""
+    return market_open(t, feed="ic")
 
 
 # ─── helpers ───────────────────────────────────────────────────────────────

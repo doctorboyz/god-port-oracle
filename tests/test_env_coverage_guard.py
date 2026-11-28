@@ -176,6 +176,13 @@ ALLOWED_OPTIONAL: dict[str, str] = {
     # with the deleted scripts/smoke-test-ml.py it invoked. No compose ever
     # pinned a per-account model dir; the fallback chain is the live truth.
     "ML_MODEL_DIR": "per-account model pin optional by design; unset falls back to global ML_MODEL_DIR then data/models/trade_outcome_v4",
+    # Job 18 (28/11): market-session entry gate knobs are read-with-default
+    # by design — the gate works with NO env set (calendar feed derived from
+    # ACCOUNT_TYPE_*/IC* naming, enabled by default on live engines, off on
+    # paper). No compose ever needs to set these; they exist as per-account
+    # kill switches/overrides the day a calendar misprices one account.
+    "MARKET_CALENDAR_FEED": "per-account calendar override optional by design; default derived from ACCOUNT_TYPE_*/IC-account naming",
+    "MARKET_CLOSED_GATE": "gate kill switch/force-on optional by design; default: on for live engines, off for paper (MARKET_CLOSED_GATE_PAPER opts paper in)",
 }
 
 

@@ -53,6 +53,26 @@ picks via the fetcher's era marker, XAUUSD_M5.csv.era):
 Not modeled: CME holiday half-days and Exness holiday variations (a
 half-day prints bars until its early close, so the feed gate errs toward
 checking, which is the safe direction).
+
+  feed="ic" — IC Markets XAUUSD spot over cTrader (era ic-ctrader since
+  2026-11-23, farm-opening dispatch 23/11). Moved here from
+  scripts/farm_watchdog.py (Job 18, 2026-11-28) so the watchdog AND the
+  live engine's market gate read ONE calendar — nobody keeps a second
+  hand-written copy. Fixed winter-UTC hours:
+    - Sunday: opens 23:00 UTC, NO halt that evening
+    - Monday-Thursday: open minus the 22:00-23:00 halt
+    - Friday: last bar opens 21:55, weekend from 22:00
+    - Saturday: closed all day
+  PROVISIONAL — same caveat as the watchdog carried it: derived from the
+  dispatch's winter hours, bars only flow since 23/11 01:22 UTC. The
+  watchdog SELF-VERIFIES (_check_ic_calendar) once a week of bars exists;
+  its alerts say "update the IC constants in shared/market_calendar.py".
+  Summer (~March, US DST) shifts IC hours an hour in UTC — the self-check
+  catches that too.
+
+Not modeled: CME holiday half-days and Exness holiday variations (a
+half-day prints bars until its early close, so the feed gate errs toward
+checking, which is the safe direction).
 """
 
 from __future__ import annotations
@@ -79,7 +99,16 @@ _EXNESS_FRIDAY_CLOSE_MIN = 21 * 60
 _EXNESS_BREAK_START_MIN = 21 * 60
 _EXNESS_BREAK_END_MIN = 22 * 60
 
-FEED_CALENDARS = ("cme", "exness")
+# IC Markets XAUUSD hours (cTrader spot, era 2026-11-23) — fixed winter-UTC,
+# same shape as Exness one hour later (see module docstring): Sunday first
+# bar 23:00 no halt that evening, Friday last bar 21:55 then the weekend,
+# Mon-Thu daily halt 22:00-23:00, Saturday closed.
+_IC_SUNDAY_OPEN_MIN = 23 * 60
+_IC_FRIDAY_CLOSE_MIN = 22 * 60
+_IC_BREAK_START_MIN = 22 * 60
+_IC_BREAK_END_MIN = 23 * 60
+
+FEED_CALENDARS = ("cme", "exness", "ic")
 
 
 def _as_chicago(t: datetime) -> datetime:
@@ -138,14 +167,38 @@ def _exness_open(t: datetime) -> bool:
     return m < _EXNESS_BREAK_START_MIN or m >= _EXNESS_BREAK_END_MIN
 
 
+def _ic_open(t: datetime) -> bool:
+    """IC Markets XAUUSD should be printing bars at UTC instant `t`.
+
+    Weekday numbering (UTC): Mon=0 .. Sun=6.
+      Sat (5)  — closed all day
+      Sun (6)  — first bar opens 23:00, no halt that evening
+      Fri (4)  — last bar opens 21:55, then the weekend (halt from 22:00)
+      Mon-Thu  — open, minus the 22:00-23:00 daily halt
+    """
+    utc = _as_utc(t)
+    wd, m = utc.weekday(), utc.hour * 60 + utc.minute
+    if wd == 5:
+        return False
+    if wd == 6:
+        return m >= _IC_SUNDAY_OPEN_MIN  # Sunday evening: no halt after open
+    if wd == 4:
+        return m < _IC_FRIDAY_CLOSE_MIN
+    # Mon-Thu: closed during the daily halt
+    return m < _IC_BREAK_START_MIN or m >= _IC_BREAK_END_MIN
+
+
 def market_open(t: datetime, feed: str = "cme") -> bool:
     """True when `feed` should be printing bars at UTC instant `t`.
 
-    feed: "cme" (yfinance GC=F futures, default) or "exness" (bridge XAUUSD
-    spot). Unknown values fall back to "cme" — the legacy default.
+    feed: "cme" (yfinance GC=F futures, default), "exness" (bridge XAUUSD
+    spot) or "ic" (IC Markets cTrader spot). Unknown values fall back to
+    "cme" — the legacy default.
     """
     if feed == "exness":
         return _exness_open(t)
+    if feed == "ic":
+        return _ic_open(t)
     return _cme_open(t)
 
 
