@@ -42,8 +42,12 @@ ENV TG_CHAT_ID=
 
 VOLUME ["/app/data"]
 
-# Health check: verify the runner can import modules
+# Health check: heartbeat-file age probe (ISSUE-092). The old check
+# imported LiveCollector + LiveTrader, which takes >10s on the VPS and left
+# every engine container permanently "unhealthy". Engines stamp
+# /app/data/heartbeat.json every cycle; healthy iff its age is within
+# HEARTBEAT_MAX_AGE_SECONDS (default 900 = 3 × the 300s cycle).
 HEALTHCHECK --interval=60s --timeout=10s --start-period=30s --retries=3 \
-    CMD python3 -c "from metty.execution.live_collector import LiveCollector; from metty.execution.live_trader import LiveTrader; print('OK')" || exit 1
+    CMD python3 scripts/heartbeat_check.py || exit 1
 
 CMD ["python3", "scripts/oracle_runner.py"]

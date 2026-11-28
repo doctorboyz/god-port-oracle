@@ -25,6 +25,9 @@ services:
     - CTRADER_HOST_TYPE=${CTRADER_HOST_TYPE:-demo}
     - CTRADER_NAME=${CTRADER_NAME:-ctrader-paper}
     - CTRADER_SYMBOL=${CTRADER_SYMBOL:-XAUUSD}
+    # ISSUE-092: heartbeat-age healthcheck (fetcher stamps the feed dir)
+    - HEARTBEAT_PATH=/app/feed/heartbeat.json
+    - HEARTBEAT_MAX_AGE_SECONDS=180
     command: sh -c "rm -f /app/.env && exec python3 scripts/paper_feed_fetcher.py
       --feed-dir /app/feed --interval 60"
     volumes:
@@ -53,6 +56,8 @@ services:
     - ML_FILTER_ENABLED=0
     - MT5_AUTO_LOGIN=0
     - SEED_DEFAULT_ACCOUNTS=0
+    # ISSUE-092: heartbeat-age healthcheck — 3× the 300s cycle
+    - HEARTBEAT_MAX_AGE_SECONDS=900
     - MT5_BRIDGE_MAX_RETRIES=0
     - MT5_BRIDGE_RETRY_DELAY=0
     - MOCK_SPREAD_POINTS=20
@@ -411,6 +416,8 @@ services:
     - ML_FILTER_ENABLED=0
     - MT5_AUTO_LOGIN=0
     - SEED_DEFAULT_ACCOUNTS=0
+    # ISSUE-092: heartbeat-age healthcheck — 3× the 300s cycle
+    - HEARTBEAT_MAX_AGE_SECONDS=900
     - MT5_BRIDGE_MAX_RETRIES=0
     - MT5_BRIDGE_RETRY_DELAY=0
     - MOCK_SPREAD_POINTS=20
@@ -544,6 +551,8 @@ services:
     - DB_PATH=/app/data/bet.db
     - DATA_DIR=/app/feed
     - BET_POLL_INTERVAL=60
+    # ISSUE-092: heartbeat-age healthcheck — 3× the 60s poll
+    - HEARTBEAT_MAX_AGE_SECONDS=180
     - BET_BRIDGE_HOST=vpsdeluna
     - BET_BRIDGE_PORT=5012
     - MT5_AUTO_LOGIN=0

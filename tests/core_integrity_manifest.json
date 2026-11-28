@@ -1,5 +1,5 @@
 {
-  "Dockerfile": "3e834d8fc6f42029409f465f524f2787a0939329a32edec91305686be8cb6bbc",
+  "Dockerfile": "52978f1c4160976e275ab82019821e81dd63b017573000a574b0bddda5e8fb8c",
   "broky/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "broky/backtest/__init__.py": "81564c1e92fd4fed8cbef6aea25c661565a830a04b080a96e3293fff78440012",
   "broky/backtest/compare.py": "fcfc75509d0974982ab07dfe1dd6e930368136b85b25c64462ac42a54dd86a3d",
@@ -97,7 +97,7 @@
   "broky/signals/registry.py": "87790c7a2adade89f47503bb103e12efaf47b5203c61176d55135d51bde13a24",
   "broky/signals/scaling.py": "3c5ea7d8828deee242a6e3645d51b99d1dd079f5d10f45432da1cdd8e1d3d2d3",
   "broky/signals/validator.py": "2652393164bbebb3e247fbbab058177926c9062c5d4d655b56cc6fce7e034aca",
-  "docker-compose.paper-farm.yml": "57e9e6a97634e2e762f2a6c62defb4f86c55ce39e0a411ce79dda70e1ca984bc",
+  "docker-compose.paper-farm.yml": "0deb57ce9304ec44866e88feb98a46b4f56bae038dc013e1cbaa064e11806909",
   "docker/mt5/Dockerfile": "36d5396c1ae7c203286ef73e91041d2d003389e780668712ca4ed27ef4324d92",
   "docker/mt5/entrypoint.sh": "421700c13e0cc4ca475e78cd5a5b4072fffb5fc48fbe0b4b4cfb3c03bb06b032",
   "docker/mt5/mt5_bridge_server.py": "29938f55c109ba7770039422e6e4a999e5da7ae904ead4aeae7173f3a2cbbb3f",
@@ -123,6 +123,7 @@
   "metty/notify/telegram_bot.py": "e62c8c39e3a83cc4c6f0ea85e38751c62b7cc501bc614ab135399ec86c4af9eb",
   "shared/__init__.py": "d344d90f7083e69880012a83eed758ca44bca8594c4cb859cd6e1bc0fa3b4030",
   "shared/events.py": "add257dfbfacdd612ce802ed7f3fc497678c11bb24700de49096295ba3ba1d58",
+  "shared/heartbeat.py": "8ec0df04cf43f994777cddcb61f370055fefe970aa5e481d18f6d1bc73ca5cba",
   "shared/logging_utils.py": "6d84b714694f5b7abc2a1ab865aeedb9e0c0b440a42882a23d6b94ad6a49a28e",
   "shared/market_calendar.py": "8bfa91e8e7173c3c42de5a80c16dc3908267c46f86a4702c6c92656def0dde90",
   "shared/models.py": "f19b665dcafd399cf1b7e9603d4cdadb45a095fa6fa5dbe76452d808cb8840dc"

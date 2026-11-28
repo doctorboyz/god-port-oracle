@@ -79,6 +79,8 @@ _ROOT = Path(__file__).resolve().parents[1]
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
+from shared import heartbeat  # noqa: E402
+
 from broky.data.yfinance_loader import fetch_xauusd  # noqa: E402
 from metty.bridge.client import MT5_TIMEFRAMES, SYMBOL_ALIASES  # noqa: E402
 
@@ -913,9 +915,11 @@ def run(feed_dir: Path, interval: int, htf_interval: int, once: bool = False,
     if once:
         return
 
+    heartbeat.write(feed_dir / "heartbeat.json")
     last_htf = time.monotonic()
     while True:
         time.sleep(max(1, interval))
+        heartbeat.write(feed_dir / "heartbeat.json")
         try:
             pending = _pending_era_switch(feed_dir, source)
             if pending:

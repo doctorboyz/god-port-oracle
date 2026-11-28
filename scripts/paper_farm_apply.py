@@ -54,6 +54,8 @@ FARM_MODE_ENV = [
     "LEARNING_MODE=0",
     "COLLECT_INTERVAL=300",
     "TRADE_INTERVAL=300",
+    # ISSUE-092: heartbeat-age healthcheck — 3× the 300s cycle
+    "HEARTBEAT_MAX_AGE_SECONDS=900",
     "ML_FILTER_ENABLED=0",
     "MT5_AUTO_LOGIN=0",             # no mt5 service in this compose — skip boot retries
     "SEED_DEFAULT_ACCOUNTS=0",      # farm DBs hold only P-accounts: the boot-time
@@ -113,6 +115,11 @@ def _fetcher_service(cfg: dict) -> dict:
         ]
         if int(feed["poll_interval"]) > 60:
             feed["poll_interval"] = "60"  # realtime — keep bar age << 6 min
+    env += [
+        # ISSUE-092: heartbeat-age healthcheck (fetcher stamps the feed dir)
+        "HEARTBEAT_PATH=/app/feed/heartbeat.json",
+        f"HEARTBEAT_MAX_AGE_SECONDS={3 * int(feed['poll_interval'])}",
+    ]
     entrypoint = (
         f"python3 scripts/paper_feed_fetcher.py --feed-dir /app/feed "
         f"--interval {feed['poll_interval']}"
@@ -213,6 +220,8 @@ def _bet_service(cfg: dict, group: dict) -> dict:
         f"DB_PATH={group['db_path']}",
         "DATA_DIR=/app/feed",                  # shared paper feed, read-only
         "BET_POLL_INTERVAL=60",                # ticks decide; poll fast
+        # ISSUE-092: heartbeat-age healthcheck — 3× the 60s poll
+        "HEARTBEAT_MAX_AGE_SECONDS=180",
         f"BET_BRIDGE_HOST={feed['bridge_host']}",
         f"BET_BRIDGE_PORT={feed['bridge_port']}",
         "MT5_AUTO_LOGIN=0",                    # brokerless: ticks only, no login

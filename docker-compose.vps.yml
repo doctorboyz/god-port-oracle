@@ -144,6 +144,8 @@ services:
       - DRY_RUN=0
       - ACCOUNTS=A
       - DB_PATH=/app/data/oracle.db
+      # ISSUE-092: heartbeat-age healthcheck — 3× the 300s cycle
+      - HEARTBEAT_MAX_AGE_SECONDS=900
       - COLLECT_INTERVAL=${COLLECT_INTERVAL:-300}
       - TRADE_INTERVAL=${TRADE_INTERVAL:-300}
       # P22 = MR swing only (mirror P1-P3): scalp path off
@@ -256,6 +258,8 @@ services:
       - DRY_RUN=${DRY_RUN:-1}
       - ACCOUNTS=B,C,D
       - DB_PATH=/app/data/oracle_train.db
+      # ISSUE-092: heartbeat-age healthcheck — 3× the 300s cycle
+      - HEARTBEAT_MAX_AGE_SECONDS=900
       - COLLECT_INTERVAL=${COLLECT_INTERVAL:-300}
       - TRADE_INTERVAL=${TRADE_INTERVAL:-300}
       - SCALP_ENABLED=${SCALP_ENABLED:-0}
@@ -547,6 +551,8 @@ services:
       - DRY_RUN=0
       - ACCOUNTS=P1
       - DB_PATH=/app/data/oracle_p1.db
+      # ISSUE-092: heartbeat-age healthcheck — 3× the 300s cycle
+      - HEARTBEAT_MAX_AGE_SECONDS=900
       - COLLECT_INTERVAL=${COLLECT_INTERVAL:-300}
       - TRADE_INTERVAL=${TRADE_INTERVAL:-300}
       # P22 = MR swing only (mirror demo C): scalp path off
@@ -645,6 +651,8 @@ services:
       - DRY_RUN=0
       - ACCOUNTS=P2
       - DB_PATH=/app/data/oracle_p2.db
+      # ISSUE-092: heartbeat-age healthcheck — 3× the 300s cycle
+      - HEARTBEAT_MAX_AGE_SECONDS=900
       - COLLECT_INTERVAL=${COLLECT_INTERVAL:-300}
       - TRADE_INTERVAL=${TRADE_INTERVAL:-300}
       # P22 = MR swing only (mirror demo C): scalp path off
@@ -734,6 +742,8 @@ services:
       - DRY_RUN=0
       - ACCOUNTS=P3
       - DB_PATH=/app/data/oracle_p3.db
+      # ISSUE-092: heartbeat-age healthcheck — 3× the 300s cycle
+      - HEARTBEAT_MAX_AGE_SECONDS=900
       - COLLECT_INTERVAL=${COLLECT_INTERVAL:-300}
       - TRADE_INTERVAL=${TRADE_INTERVAL:-300}
       # P22 = MR swing only (mirror demo C): scalp path off
@@ -846,6 +856,9 @@ services:
       - KILL_SWITCH_DRY_RUN=${KILL_SWITCH_DRY_RUN:-1}
       - KILL_POLL_SECONDS=${KILL_POLL_SECONDS:-30}
       - KILL_STATE_PATH=/ks/state/kill_switch_state.json
+      # ISSUE-092: heartbeat-age healthcheck (supervisor stamps /ks/state)
+      - HEARTBEAT_PATH=/ks/state/heartbeat.json
+      - HEARTBEAT_MAX_AGE_SECONDS=90
       # ── supervised groups (env-only reconfiguration per order) ─────
       - KILL_DEMO_ACCOUNTS=${KILL_DEMO_ACCOUNTS:-B,C,D}
       - KILL_CENT_ACCOUNTS=${KILL_CENT_ACCOUNTS:-P1,P2,P3}

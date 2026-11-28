@@ -42,6 +42,8 @@ services:
       - DRY_RUN=0
       - ACCOUNTS=IC1
       - DB_PATH=/app/data/oracle_ic1.db
+      # ISSUE-092: heartbeat-age healthcheck — max age 3× the 300s cycle
+      - HEARTBEAT_MAX_AGE_SECONDS=900
       - COLLECT_INTERVAL=300
       - TRADE_INTERVAL=300
       # P22 = MR swing only (mirror champion): scalp path off
@@ -131,6 +133,8 @@ services:
       - DRY_RUN=1
       - ACCOUNTS=IC2
       - DB_PATH=/app/data/oracle_ic2.db
+      # ISSUE-092: heartbeat-age healthcheck — max age 3× the 300s cycle
+      - HEARTBEAT_MAX_AGE_SECONDS=900
       - COLLECT_INTERVAL=300
       - TRADE_INTERVAL=300
       - SCALP_ENABLED=0

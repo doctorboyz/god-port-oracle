@@ -76,7 +76,8 @@ from typing import Optional
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-import rpyc  # noqa: E402  (runtime dep of the engine image already)
+import rpyc  # noqa: E402
+from shared import heartbeat  # noqa: E402  (runtime dep of the engine image already)
 
 logger = logging.getLogger("kill_switch")
 
@@ -1121,6 +1122,13 @@ class KillSwitchSupervisor:
                     self.config.dry_run, self.config.poll_seconds,
                     ",".join(t.name for t in self.config.targets))
         while True:
+            # ISSUE-092: cycle heartbeat — the container healthcheck reads
+            # its age instead of importing the heavy stack.
+            try:
+                heartbeat.write(heartbeat.default_heartbeat_path(
+                    os.environ.get("KILL_STATE_PATH", "data/kill_switch_state.json")))
+            except OSError:
+                logger.warning("[KS] heartbeat write failed", exc_info=True)
             started = time.monotonic()
             try:
                 self.cycle()

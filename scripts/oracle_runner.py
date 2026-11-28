@@ -41,8 +41,32 @@ logger = logging.getLogger("oracle")
 # Shared event bus for inter-module communication
 from metty.core.account_registry import get_account_config, get_active_accounts, get_display_name
 from shared.events import EventBus
+from shared import heartbeat  # noqa: E402 (module-level import block sits below logging setup)
 
 _event_bus = EventBus()
+
+# Cycle heartbeat (ISSUE-092): every loop stamps this file; the container
+# healthcheck reads its age instead of importing the heavy trading stack.
+# Purely additive — never read by any trading decision.
+_HEARTBEAT_PATH: Path | None = None
+
+
+def set_heartbeat_path(path: Path | None) -> None:
+    """Wire the heartbeat target (called once from main() per container)."""
+    global _HEARTBEAT_PATH
+    _HEARTBEAT_PATH = path
+
+
+def _beat() -> None:
+    """Stamp the heartbeat if the path is wired; failures must never kill
+    the engine — an unwritable heartbeat degrades the healthcheck, not the
+    trading loop."""
+    if _HEARTBEAT_PATH is None:
+        return
+    try:
+        heartbeat.write(_HEARTBEAT_PATH)
+    except OSError:
+        logger.warning("[Heartbeat] write failed — healthcheck will show stale", exc_info=True)
 
 # MT5 re-login spaced retry (2026-10-02, ISSUE-093): when a container is
 # recreated the terminal GUI finishes auto-login MINUTES after the healthcheck
@@ -230,6 +254,7 @@ def run_collector(account: str, db_path: str, interval: int):
     logger.info("[Collector:%s] Starting (interval=%ds)", get_display_name(account), interval)
 
     while True:
+        _beat()
         try:
             _mt5_health_check(account)
             result = collector.run_once()
@@ -355,6 +380,7 @@ def run_trader(account: str, db_path: str, interval: int, dry_run: bool, notifie
     logger.info("[Trader:%s] Starting %s trader (interval=%ds)", get_display_name(account), mode, interval)
 
     while True:
+        _beat()
         try:
             _mt5_health_check(account)
             result = trader.run_once()
@@ -388,6 +414,7 @@ def run_m5_scalp_trader(account: str, db_path: str, interval: int, dry_run: bool
     logger.info("[M5Scalp:%s] Starting %s M5 scalp trader (interval=%ds)", account, mode, interval)
 
     while True:
+        _beat()
         try:
             _mt5_health_check(account)
             result = trader.run_once()
@@ -835,6 +862,11 @@ def main():
 
     from metty.core.db import init_db
     init_db(Path(db_path))
+
+    # ISSUE-092: wire the cycle heartbeat next to the DB and stamp once at
+    # boot so the container is healthy through the first (long) cycle.
+    set_heartbeat_path(heartbeat.default_heartbeat_path(db_path))
+    _beat()
 
     _seed_default_accounts(db_path)
 

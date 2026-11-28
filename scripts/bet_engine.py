@@ -55,6 +55,7 @@ from broky.bet.contract import (  # noqa: E402
     BetGeometry, OpenBet, open_bet, OUTCOME_TP, OUTCOME_SL,
 )
 from broky.bet.engine import CellSpec  # noqa: E402
+from shared import heartbeat  # noqa: E402
 
 logging.basicConfig(
     level=logging.INFO,
@@ -66,6 +67,7 @@ DB_PATH = Path(os.environ.get("DB_PATH", "/app/data/bet.db"))
 FEED_DIR = Path(os.environ.get("DATA_DIR", "/app/feed"))
 ACCOUNTS = [a.strip() for a in os.environ.get("ACCOUNTS", "").split(",") if a.strip()]
 POLL_INTERVAL = int(os.environ.get("BET_POLL_INTERVAL", "60"))
+_HEARTBEAT_PATH = heartbeat.default_heartbeat_path(DB_PATH)
 BRIDGE_HOST = os.environ.get("BET_BRIDGE_HOST", "vpsdeluna")
 BRIDGE_PORT = int(os.environ.get("BET_BRIDGE_PORT", "5012"))
 MAX_CANDLE_AGE = int(os.environ.get("BET_MAX_CANDLE_AGE_SECONDS", "1800"))
@@ -466,6 +468,7 @@ def main() -> None:
     last_signal_bar: dict = {}
     last_gate_state: dict = {}
     while True:
+        heartbeat.write(_HEARTBEAT_PATH)
         started = time.monotonic()
         try:
             run_cycle(conn, specs, feed, last_signal_bar, last_gate_state)
