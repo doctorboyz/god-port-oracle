@@ -110,11 +110,7 @@ case "$ACTION" in
             docker compose -f $COMPOSE_FILE up -d $SERVICE && \
             echo '$SERVICE started!' && \
             docker compose -f $COMPOSE_FILE ps && \
-            echo '' && \
-            echo '=== Running ML smoke test ===' && \
-            sleep 5 && \
-            docker compose -f $COMPOSE_FILE exec $SERVICE python scripts/smoke-test-ml.py || \
-            echo '⚠️  ML smoke test failed — check model loading!'"
+            echo ''"
         ;;
     stop)
         echo "[3/3] Stopping $SERVICE on VPS..."
@@ -134,11 +130,7 @@ case "$ACTION" in
             docker compose -f $COMPOSE_FILE up -d $SERVICE && \
             echo '$SERVICE rebuilt!' && \
             docker compose -f $COMPOSE_FILE ps && \
-            echo '' && \
-            echo '=== Running ML smoke test ===' && \
-            sleep 5 && \
-            docker compose -f $COMPOSE_FILE exec $SERVICE python scripts/smoke-test-ml.py || \
-            echo '⚠️  ML smoke test failed — check model loading!'"
+            echo ''"
         ;;
     restart)
         echo "[3/3] Restarting $SERVICE on VPS..."

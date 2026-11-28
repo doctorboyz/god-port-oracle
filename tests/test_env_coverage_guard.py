@@ -169,6 +169,13 @@ ALLOWED_OPTIONAL: dict[str, str] = {
     # The old Real-A config was the last setter (45, removed in the P0
     # repurpose 17/11).
     "M5_MAX_SPREAD": "scalp path disabled on every live service; swing spread uses SWING_MAX_SPREAD_*",
+    # ML per-account model dir (ML_MODEL_DIR_{acct}, live_trader.py:558) is
+    # read-with-default: unset -> global ML_MODEL_DIR -> data/models/
+    # trade_outcome_v4. The last "setter" this scanner saw was the smoke-test
+    # invocation in pre-deploy-check.sh — removed in Job 17 (28/11) together
+    # with the deleted scripts/smoke-test-ml.py it invoked. No compose ever
+    # pinned a per-account model dir; the fallback chain is the live truth.
+    "ML_MODEL_DIR": "per-account model pin optional by design; unset falls back to global ML_MODEL_DIR then data/models/trade_outcome_v4",
 }
 
 

@@ -215,8 +215,6 @@ python -m metty.execution --signal signal.json
 
 # System health (Metty role)
 python -m metty.bridge status
-
-# Parameter sweep (Broky role)
 ```
 
 ## MSG-ACK-RESULT Protocol

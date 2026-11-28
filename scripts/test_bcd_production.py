@@ -16,9 +16,6 @@ from __future__ import annotations
 
 import os
 import sys
-import asyncio
-import json
-from pathlib import Path
 
 sys.path.insert(0, "/app")
 
@@ -116,7 +113,6 @@ def test_block() -> dict:
     """Stage 3: verify ensemble predictor blocks high-loss-proba features."""
     banner("STAGE 3: ML block test (ensemble predict_loss_proba + apply_filter)")
     from broky.ml.ensemble_predictor import EnsemblePredictor
-    from broky.ml.trade_outcome_predictor import TradeOutcomePredictor
     from unittest.mock import MagicMock
 
     # Build ensemble the same way live_trader does
@@ -167,10 +163,36 @@ def test_block() -> dict:
 
     # Build a fake trade with a high-loss-proba feature set
     from broky.backtest.engine import BacktestTrade
-    from shared.models import SignalType
     fake_trade = MagicMock(spec=BacktestTrade)
     fake_trade.direction = MagicMock()
     fake_trade.direction.value = "BUY"
+
+    def apply_filter(trades, features_list, predictor, threshold):
+        """Keep-mask per trade (inlined from the former scripts/compare_models.py,
+        removed in slim B1 77ea538): keep when no features/no prediction,
+        block when P(LOSS) > threshold (strict >)."""
+        kept_mask = []
+        for trade, features in zip(trades, features_list):
+            if features is None:
+                kept_mask.append(True)
+                continue
+            regime = features.get("regime")
+            direction = (
+                trade.direction.value.upper()
+                if hasattr(trade.direction, "value")
+                else str(trade.direction).upper()
+            )
+            try:
+                proba, _ = predictor.predict_loss_proba(
+                    features=features, regime=regime, direction=direction,
+                )
+            except Exception:
+                proba = None
+            if proba is None:
+                kept_mask.append(True)
+                continue
+            kept_mask.append(proba <= threshold)
+        return kept_mask
 
     for acc, thr in [("B", thresh_b), ("C", thresh_c), ("D", thresh_d)]:
         # Pick a feature set with high loss proba for this account
@@ -179,7 +201,6 @@ def test_block() -> dict:
             features=sample_features, regime="trending", direction="BUY",
         )
         # apply_filter blocks when proba > threshold
-        from scripts.compare_models import apply_filter
         mask = apply_filter([fake_trade], [sample_features], ens, thr)
         blocked = not mask[0]
         results[f"{acc}_block@{thr}"] = {
@@ -273,8 +294,8 @@ def main() -> int:
     keep_pass = all(r.get("kept") is True for r in keep_results if not r.get("skipped"))
     print(f"  Block high-loss: {'✓' if blk_pass else '❌'}")
     if keep_skipped:
-        print(f"  Keep low-loss:   ⚠ skipped (no low-P(LOSS) candidate found, "
-              f"model is conservative — not a failure)")
+        print("  Keep low-loss:   ⚠ skipped (no low-P(LOSS) candidate found, "
+              "model is conservative — not a failure)")
     else:
         print(f"  Keep low-loss:   {'✓' if keep_pass else '❌'}")
     return 0
