@@ -217,8 +217,6 @@ python -m metty.execution --signal signal.json
 python -m metty.bridge status
 
 # Parameter sweep (Broky role)
-python scripts/backtest_mtf.py
-python scripts/threshold_scan.py
 ```
 
 ## MSG-ACK-RESULT Protocol
