@@ -17,6 +17,9 @@ services:
     - CTRADER_CLIENT_ID=${CTRADER_CLIENT_ID:-}
     - CTRADER_CLIENT_SECRET=${CTRADER_CLIENT_SECRET:-}
     - CTRADER_ACCESS_TOKEN=${CTRADER_ACCESS_TOKEN:-}
+    # OAuth auto-refresh (hardening 23/11): absent = refresh disabled,
+    # an expired token freezes the feed fail-loud (never yfinance).
+    - CTRADER_REFRESH_TOKEN=${CTRADER_REFRESH_TOKEN:-}
     - CTRADER_ACCOUNT_ID=${CTRADER_ACCOUNT_ID:-0}
     # Demo-first is mandatory on first real connection (ctrader/README.md)
     - CTRADER_HOST_TYPE=${CTRADER_HOST_TYPE:-demo}

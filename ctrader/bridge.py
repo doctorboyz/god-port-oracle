@@ -332,6 +332,74 @@ class CTraderBridge:
         self._fail_pending(ConnectionError("connection abandoned (foreign event loop)"))
         self._conn_loop = None
 
+    async def discover_accounts(self) -> list[dict[str, Any]]:
+        """List every trading account this access token can reach.
+
+        Discovery path (farm-opening chicken-and-egg, 23/11): connect()
+        gates on is_configured — which demands account_id — but the
+        ctidTraderAccountId is only KNOWABLE after connecting. This flow
+        needs app credentials + access token ONLY:
+
+          transport connect -> app auth (layer 1) ->
+          ProtoOAGetAccountListByAccessTokenReq -> normalized list
+
+        Deliberately NOT done here: account auth (needs a ctid), symbol
+        load, spot subscribe — pure discovery, read-only, works with
+        account_id=0. Raises CTraderApiError on any failure (fail-loud —
+        a probe that silently returns [] teaches nothing).
+        """
+        loop = asyncio.get_running_loop()
+        if not self.config.is_discoverable:
+            missing = [
+                key for key, value in (
+                    ("CTRADER_CLIENT_ID", self.config.client_id),
+                    ("CTRADER_CLIENT_SECRET", self.config.client_secret),
+                    ("CTRADER_ACCESS_TOKEN", self.config.access_token),
+                ) if not value
+            ]
+            raise CTraderApiError(
+                "DISCOVER_NOT_CONFIGURED",
+                f"missing env keys: {', '.join(missing)}",
+            )
+        self.last_connect_error = None
+        self._refresh_transport_for(loop)
+        try:
+            await self._transport.connect()
+        except Exception as exc:  # noqa: BLE001 — discovery must raise, never return []
+            self.last_connect_error = exc
+            raise CTraderApiError("DISCOVER_CONNECT_FAILED", str(exc)) from exc
+        self._transport_loop = loop
+        self._receive_task = asyncio.create_task(self._receive_loop())
+        try:
+            await self._authorize_application()
+            request = self._build_request(
+                msg.GET_ACCOUNTS_BY_ACCESS_TOKEN_REQ,
+                {"accessToken": self.config.access_token},
+            )
+            response = await self._await_response(
+                request, msg.GET_ACCOUNTS_BY_ACCESS_TOKEN_RES,
+            )
+            accounts: list[dict[str, Any]] = []
+            for entry in response.payload.get("ctidTraderAccount", []):
+                ctid = int(entry.get("ctidTraderAccountId", 0) or 0)
+                if not ctid:
+                    continue
+                accounts.append({
+                    "ctidTraderAccountId": ctid,
+                    "traderLogin": entry.get("traderLogin"),
+                    "isLive": bool(entry.get("isLive", False)),
+                    # Not part of ProtoOACTidTraderAccount today — kept
+                    # data-driven: surfaced when the backend provides it.
+                    "broker": entry.get("brokerTitle") or entry.get("brokerName") or "",
+                })
+            return accounts
+        except CTraderApiError:
+            raise
+        except Exception as exc:  # noqa: BLE001 — wrap non-API failures too
+            raise CTraderApiError("DISCOVER_FAILED", str(exc)) from exc
+        finally:
+            await self.disconnect()
+
     async def disconnect(self) -> None:
         """Tear down tasks, transport and pending futures (idempotent)."""
         self._connected = False

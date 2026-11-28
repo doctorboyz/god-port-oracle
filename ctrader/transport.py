@@ -9,11 +9,28 @@ It is NOT started by any test, script or service in this repo.
 
 import asyncio
 import logging
+import ssl
 from typing import AsyncIterator, Protocol
 
 from .protocol import FrameDecoder, encode_frame
 
 logger = logging.getLogger(__name__)
+
+
+def _certifi_cafile() -> str | None:
+    """Path to the certifi CA bundle, or None when certifi is absent.
+
+    Guarded import (stdlib-only principle, 23/11 hardening): certifi is an
+    OPTIONAL rescue for hosts whose default trust store cannot verify
+    ctraderapi.com (the macOS host probe disease — SSLCertVerificationError
+    on machines where the Intermediates sit outside the system keychain).
+    No certifi installed → None → the caller keeps the original failure.
+    """
+    try:
+        import certifi  # optional dependency — never required
+    except ImportError:
+        return None
+    return certifi.where()
 
 
 class CTraderTransport(Protocol):
@@ -73,8 +90,30 @@ class TcpNewlineTransport:
         self._pump_task.add_done_callback(self._on_pump_done)
 
     async def _open_streams(self) -> tuple[asyncio.StreamReader, asyncio.StreamWriter]:
-        """Open the TLS socket (separate method = test seam)."""
-        return await asyncio.open_connection(self.host, self.port, ssl=True)
+        """Open the TLS socket (separate method = test seam).
+
+        certifi soft-fallback (macOS host probe fix 23/11): the default
+        trust store cannot verify ctraderapi.com on some macOS hosts
+        (cert chain sits outside the system keychain → SSLCertVerificationError
+        — Docker never shows the disease). Retry ONCE with the certifi CA
+        bundle when it is importable; without certifi the original failure
+        stands — fail-loud, no insecure fallback (CERT_REQUIRED stays).
+        Only certificate VERIFICATION errors retry: a refused connection
+        or a TLS protocol error is not a trust-store problem.
+        """
+        try:
+            return await asyncio.open_connection(self.host, self.port, ssl=True)
+        except ssl.SSLCertVerificationError:
+            cafile = _certifi_cafile()
+            if cafile is None:
+                raise  # no certifi → keep failing loudly, as before
+            logger.warning(
+                "cTrader %s:%s default trust store failed cert verification — "
+                "retrying with the certifi CA bundle (macOS host probe fix 23/11)",
+                self.host, self.port,
+            )
+            context = ssl.create_default_context(cafile=cafile)
+            return await asyncio.open_connection(self.host, self.port, ssl=context)
 
     async def close(self) -> None:
         if self._pump_task is not None and not self._pump_task.done():

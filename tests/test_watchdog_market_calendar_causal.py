@@ -65,6 +65,11 @@ def _stale_feed(monkeypatch, tmp_path, now: datetime) -> None:
     feed = tmp_path / "XAUUSD_M5.csv"
     _write_m5(feed, last_bar_utc=now.replace(tzinfo=None) - timedelta(hours=9))
     monkeypatch.setattr(wd, "FEED_M5", feed)
+    # No era marker AT ALL = the legacy pre-marker box (23/11 hardening):
+    # the real repo's ic-ctrader feed-era.json must not leak into these
+    # legacy-calendar tests.
+    monkeypatch.setattr(wd, "FEED_ERA_JSON", tmp_path / "absent-feed-era.json")
+    monkeypatch.setattr(wd, "FEED_ERA", tmp_path / "absent-XAUUSD_M5.csv.era")
 
 
 # ─── The calendar itself (verified against the farm's real feed, CDT) ─────
@@ -202,9 +207,32 @@ class TestSelfErrorRoutingCausal:
         monkeypatch.setattr(wd, "OUTBOX", tmp_path / "outbox")
         monkeypatch.setattr(wd, "LOG", tmp_path / "watchdog.log")
         monkeypatch.setattr(wd, "STATE_FILE", tmp_path / ".watchdog_since")
+        # Era markers neutralized (Job 17 review, 28/11): main() reads
+        # them, and the repo-real ones are LIVE farm data — see the
+        # hermetic pin test below for the why.
+        monkeypatch.setattr(wd, "FEED_ERA", tmp_path / "absent-XAUUSD_M5.csv.era")
+        monkeypatch.setattr(wd, "FEED_ERA_JSON", tmp_path / "absent-feed-era.json")
         monkeypatch.setattr(wd, "_notify_macos", lambda message: None)
         wd.OUTBOX.mkdir(parents=True, exist_ok=True)
         return tmp_path
+
+    def test_paths_fixture_is_hermetic_about_era_markers(self, _paths):
+        # The shared fixture must neutralize FEED_ERA/FEED_ERA_JSON: the
+        # repo-real markers (data/paper-feed/, gitignored LIVE farm data)
+        # switch main() onto the IC calendar AND its self-verification —
+        # without that the three main() runs below are green only while
+        # the real farm data happens to pass the IC check, then turn
+        # hostage to it once the era spans a week (Job 17 review, 28/11).
+        assert wd.FEED_ERA.parent == _paths, (
+            "main()-level tests must not see the repo-real era marker"
+        )
+        assert wd.FEED_ERA_JSON.parent == _paths, (
+            "main()-level tests must not see the repo-real feed-era.json"
+        )
+        assert not wd.FEED_ERA.exists() and not wd.FEED_ERA_JSON.exists(), (
+            "hermetic markers must be ABSENT — the deterministic legacy"
+            " (cme) calendar path, never whatever the farm last wrote"
+        )
 
     def test_self_error_does_not_write_farm_alert(self, monkeypatch, _paths):
         # RED before the fix: 'docker ps failed' went into farm_alert_*.md
@@ -252,13 +280,20 @@ class TestSelfErrorRoutingCausal:
 
 
 def _set_era(monkeypatch, tmp_path, era: str) -> None:
-    """Point the watchdog at an era marker with the given content."""
+    """Point the watchdog at an era marker with the given content.
+
+    The dir-level feed-era.json is neutralized too (23/11 hardening): it
+    is only consulted when the per-TF marker is LOST — leaving the real
+    repo's ic-ctrader stamp visible here would drag every legacy-era test
+    onto the IC calendar.
+    """
     marker = tmp_path / "XAUUSD_M5.csv.era"
     if era is None:
         marker.unlink(missing_ok=True)
     else:
         marker.write_text(era + "\n")
     monkeypatch.setattr(wd, "FEED_ERA", marker)
+    monkeypatch.setattr(wd, "FEED_ERA_JSON", tmp_path / "feed-era.json")
 
 
 class TestExnessCalendar:

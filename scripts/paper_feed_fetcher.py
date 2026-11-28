@@ -83,6 +83,7 @@ from broky.data.yfinance_loader import fetch_xauusd  # noqa: E402
 from metty.bridge.client import MT5_TIMEFRAMES, SYMBOL_ALIASES  # noqa: E402
 
 from ctrader import CTraderApiError, CTraderBridge, CTraderConfig  # noqa: E402
+from ctrader import tokens as ctrader_tokens  # noqa: E402
 
 logger = logging.getLogger("paper_feed_fetcher")
 
@@ -122,6 +123,8 @@ _CTRADER_ENV_KEYS = (
     "CTRADER_CLIENT_ID",
     "CTRADER_CLIENT_SECRET",
     "CTRADER_ACCESS_TOKEN",
+    "CTRADER_REFRESH_TOKEN",  # OAuth auto-refresh (hardening 23/11) —
+                              # optional for connect, required for refresh
     "CTRADER_ACCOUNT_ID",
     "CTRADER_HOST_TYPE",
     "CTRADER_NAME",
@@ -372,10 +375,20 @@ class CTraderFeed:
     three ways: no order method name in this module's text, the view's
     allowlisted surface, and the wire carrying read-only payload types only.
 
-    Token problems (CH_ACCESS_TOKEN_EXPIRED etc.) fail loud with the API
-    error code + remediation in the log and set _auth_dead — further
-    fetches short-circuit with ZERO wire traffic until restart. Never a
-    yfinance fallback.
+    Token lifecycle (hardening 23/11): the feed boots with the CACHED
+    access token when one exists (cache wins over env — a refreshed token
+    must survive the restart that follows it). When the wire answers
+    CH_ACCESS_TOKEN_EXPIRED the feed refreshes ONCE via the OAuth token
+    endpoint (grant_type=refresh_token), persists the new token to the
+    cache file on the feed volume (0600), and retries the connection. A
+    refresh without credentials, or one that fails, is FAIL-LOUD: the
+    feed freezes with the remediation in the log — never a yfinance
+    fallback, never a silent downgrade.
+
+    Other auth-class failures (CH_ACCESS_TOKEN_INVALID, app-auth) fail
+    loud with the API error code + remediation in the log and set
+    _auth_dead — further fetches short-circuit with ZERO wire traffic
+    until restart.
 
     An empty or failed poll re-serves the last genuinely-fetched raw
     frame for that timeframe: bars that closed since get merged (trendbar
@@ -385,15 +398,81 @@ class CTraderFeed:
     """
 
     def __init__(self, config: CTraderConfig | None = None,
-                 transport=None) -> None:
+                 transport=None, token_cache_path: Path | None = None,
+                 token_refresh=None) -> None:
         self._config = config or _ctrader_config_from_env()
         self._transport = transport  # injectable for tests (FakeTransport)
+        self._token_cache_path = token_cache_path
+        # Injectable OAuth refresh seam (tests drive a fake; production is
+        # ctrader.tokens.refresh_access_token). Read-only surface is
+        # unchanged: this refreshes a CONFIG, it never touches the bridge.
+        self._token_refresh = token_refresh or ctrader_tokens.refresh_access_token
         self._auth_dead = False
         self._last_frame: dict[str, pd.DataFrame] = {}
+        cached = ctrader_tokens.load_cached_token(token_cache_path)
+        if cached is not None:
+            # Boot order: cache wins over env (a refreshed token must
+            # survive the restart that follows it). Values never logged.
+            logger.info("ctrader: using cached access token (refreshed at %s)",
+                        cached.get("refreshed_at"))
+            updates: dict[str, object] = {
+                "access_token": str(cached["access_token"]),
+            }
+            cached_refresh = str(cached.get("refresh_token") or "").strip()
+            if cached_refresh:
+                updates["refresh_token"] = cached_refresh
+            self._config = self._config.model_copy(update=updates)
 
     def close(self) -> None:
         """Drop cached frames — stateless, so nothing to tear down."""
         self._last_frame.clear()
+
+    def _try_token_refresh(self, tf: str) -> bool:
+        """Refresh the expired access token once. True → retry with it.
+
+        Never logs token values; failures are fail-loud (the caller
+        freezes the feed — no fallback, per the dispatch 23/11 rules).
+        """
+        if not self._config.can_refresh:
+            logger.error(
+                "ctrader token expired on %s: CH_ACCESS_TOKEN_EXPIRED and no "
+                "refresh token configured (CTRADER_REFRESH_TOKEN) — feed "
+                "freezes; refresh at https://openapi.ctrader.com/apps/token "
+                "(grant_type=refresh_token) and restart paper-fetcher; "
+                "NOT retrying until restart", tf,
+            )
+            return False
+        try:
+            payload = self._token_refresh(self._config)
+        except ctrader_tokens.TokenRefreshError as exc:
+            logger.error(
+                "ctrader token refresh failed on %s: %s — feed freezes (no "
+                "fallback); fix the cause and restart paper-fetcher; NOT "
+                "retrying until restart", tf, exc.reason,
+            )
+            return False
+        new_access = str(payload["access_token"])
+        new_refresh = str(payload.get("refresh_token") or "").strip() \
+            or self._config.refresh_token
+        refreshed_at = float(payload.get("refreshed_at") or time.time())
+        if self._token_cache_path is not None:
+            try:
+                ctrader_tokens.save_token_cache(
+                    self._token_cache_path, new_access, new_refresh, refreshed_at,
+                )
+            except OSError as exc:
+                logger.error(
+                    "ctrader token cache write failed (%s) — refresh still "
+                    "applies for THIS boot; the next boot starts from the "
+                    "env token", exc,
+                )
+        self._config = self._config.model_copy(update={
+            "access_token": new_access, "refresh_token": new_refresh,
+        })
+        stamp = datetime.fromtimestamp(refreshed_at, tz=timezone.utc)
+        logger.info("ctrader: token refreshed at %s — retrying with new token",
+                    stamp.strftime("%Y-%m-%d %H:%M:%S UTC"))
+        return True
 
     def fetch(self, tf: str, count: int) -> pd.DataFrame | None:
         """Bars for `tf` (newest last), or None on any failure. Read-only."""
@@ -435,6 +514,15 @@ class CTraderFeed:
                 if not await bridge.connect():
                     reason = bridge.last_connect_error
                     if isinstance(reason, CTraderApiError) \
+                            and reason.code == "CH_ACCESS_TOKEN_EXPIRED":
+                        # Token death has a CURE (hardening 23/11): refresh
+                        # once via the OAuth endpoint, persist, retry with
+                        # the new token. Refresh failure = freeze loud.
+                        if self._try_token_refresh(tf):
+                            continue  # attempt 2 with the refreshed token
+                        self._auth_dead = True
+                        return None
+                    if isinstance(reason, CTraderApiError) \
                             and reason.code in _AUTH_DEAD_CODES:
                         self._auth_dead = True
                         logger.error(
@@ -458,13 +546,16 @@ class CTraderFeed:
 
 
 _ctrader_feed: CTraderFeed | None = None
+# Token cache on the FEED VOLUME (the only path the fetcher container and
+# the host both see) — set by run(), consumed by the lazy singleton below.
+_ctrader_token_cache: Path | None = None
 
 
 def _ctrader_fetch(tf: str, count: int) -> pd.DataFrame | None:
     """Singleton CTraderFeed.fetch — injectable seam for tests."""
     global _ctrader_feed
     if _ctrader_feed is None:
-        _ctrader_feed = CTraderFeed()
+        _ctrader_feed = CTraderFeed(token_cache_path=_ctrader_token_cache)
     return _ctrader_feed.fetch(tf, count)
 
 
@@ -807,6 +898,11 @@ def run(feed_dir: Path, interval: int, htf_interval: int, once: bool = False,
         cfg = _ctrader_config_from_env()
         detail = (f" ctrader={cfg.host_type} symbol={cfg.symbol}"
                   f" configured={cfg.is_configured}")
+        # Token cache lives on the feed volume: refreshed tokens must
+        # survive the restart that follows them (cache wins over env at
+        # boot — see CTraderFeed.__init__).
+        global _ctrader_token_cache
+        _ctrader_token_cache = ctrader_tokens.default_cache_path(feed_dir)
     logger.info("Paper feed fetcher starting — feed_dir=%s source=%s%s",
                 feed_dir, source, detail)
 

@@ -7,6 +7,8 @@ The MT5 bridge pattern applies here too: credentials live in the VPS .env
     CTRADER_CLIENT_ID      OAuth application client id
     CTRADER_CLIENT_SECRET  OAuth application client secret
     CTRADER_ACCESS_TOKEN   per-account access token (scope=trading)
+    CTRADER_REFRESH_TOKEN  OAuth refresh token (auto-refresh, 23/11 — optional
+                           for connect, required for token auto-refresh)
     CTRADER_ACCOUNT_ID     ctidTraderAccountId (e.g. 6194964)
     CTRADER_HOST_TYPE      demo | live (default demo — real account 6194964
                            must stay untouched until adapter passes demo)
@@ -26,6 +28,11 @@ class CTraderConfig(BaseModel):
     client_id: str = ""
     client_secret: str = ""
     access_token: str = ""
+    # OAuth refresh token (auto-refresh flow, hardening 23/11): present in
+    # the host .env as CTRADER_REFRESH_TOKEN. NOT required for connect —
+    # is_configured deliberately excludes it (a missing refresh token
+    # must not disable a perfectly valid access token).
+    refresh_token: str = ""
     account_id: int = 0  # ctidTraderAccountId
     host_type: str = Field(default="demo", pattern="^(demo|live)$")
     symbol: str = "XAUUSD"
@@ -49,6 +56,17 @@ class CTraderConfig(BaseModel):
         """True when enough credentials exist to attempt a real connection."""
         return bool(self.client_id and self.client_secret and self.access_token and self.account_id)
 
+    @property
+    def is_discoverable(self) -> bool:
+        """True when enough credentials exist for ACCOUNT DISCOVERY only.
+
+        Chicken-and-egg fix (farm-opening gotcha, 23/11): is_configured
+        demands account_id — but the ctidTraderAccountId is only KNOWABLE
+        after connecting (GET_ACCOUNTS_BY_ACCESS_TOKEN). Discovery needs
+        app credentials + access token and NOT an account id.
+        """
+        return bool(self.client_id and self.client_secret and self.access_token)
+
     @classmethod
     def from_env(cls, env: Optional[dict[str, str]] = None) -> "CTraderConfig":
         """Build config from the environment (or an injected env mapping)."""
@@ -66,10 +84,18 @@ class CTraderConfig(BaseModel):
             client_id=(source.get("CTRADER_CLIENT_ID") or "").strip(),
             client_secret=(source.get("CTRADER_CLIENT_SECRET") or "").strip(),
             access_token=(source.get("CTRADER_ACCESS_TOKEN") or "").strip(),
+            refresh_token=(source.get("CTRADER_REFRESH_TOKEN") or "").strip(),
             account_id=_int("CTRADER_ACCOUNT_ID"),
             host_type=(source.get("CTRADER_HOST_TYPE") or "demo").strip().lower() or "demo",
             symbol=(source.get("CTRADER_SYMBOL") or "XAUUSD").strip() or "XAUUSD",
         )
+
+    @property
+    def can_refresh(self) -> bool:
+        """True when an OAuth refresh can be attempted (client app + refresh
+        token). A refresh without all three can never succeed — callers
+        use this to fail loud instead of firing a doomed HTTP POST."""
+        return bool(self.client_id and self.client_secret and self.refresh_token)
 
     def redacted(self) -> dict[str, str]:
         """Human-readable summary with secrets masked (for logs/handoffs)."""
@@ -83,6 +109,7 @@ class CTraderConfig(BaseModel):
             "client_id": mask(self.client_id),
             "client_secret": mask(self.client_secret),
             "access_token": mask(self.access_token),
+            "refresh_token": mask(self.refresh_token),
             "account_id": str(self.account_id or "<unset>"),
             "host_type": self.host_type,
             "symbol": self.symbol,
