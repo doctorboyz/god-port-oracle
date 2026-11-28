@@ -1329,6 +1329,41 @@ class CTraderBridge:
             })
         return result
 
+    async def get_open_position_ids(
+        self, symbol: Optional[str] = None,
+    ) -> Optional[list[int]]:
+        """Position ids on this account — None when the READ itself failed.
+
+        Job 20 (2026-11-28), kill-switch fail-loud contract: get_positions()
+        collapses 'read failed' and 'no positions' into [] (engine parity —
+        the engine treats [] as nothing to manage). A flatten path must
+        NEVER collapse them: declaring an unreadable account flat is the
+        exact failure mode the supervisor's fail-loud rule forbids (retro
+        งาน 4 follow-up). None = read failed (caller: NOT confirmed flat);
+        [] = the account genuinely holds no positions.
+
+        symbol=None → every position on the account, mirroring the MT5
+        terminal-wide flatten (the supervisor closes everything).
+        """
+        try:
+            positions = await self._reconcile()
+        except Exception as exc:  # noqa: BLE001 — the None/[] split IS the contract
+            logger.error("positions read failed: %s", exc)
+            return None
+        try:
+            wanted_id = self._symbol_id(symbol) if symbol is not None else None
+        except CTraderApiError as exc:
+            logger.error("positions read failed (symbol %s): %s", symbol, exc)
+            return None
+        ids: list[int] = []
+        for pos in positions:
+            if wanted_id is not None and int(
+                (pos.get("tradeData") or {}).get("symbolId", 0)
+            ) != wanted_id:
+                continue
+            ids.append(int(pos.get("positionId", 0)))
+        return ids
+
     async def _reconcile(self) -> list[dict[str, Any]]:
         """ProtoOAReconcileReq — raw open positions for this account."""
         request = self._build_request(msg.RECONCILE_REQ, {

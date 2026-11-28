@@ -25,7 +25,9 @@ price_dev, and flatten when a trigger actually fires.
 Triggers (env-tunable, defaults in brackets): daily_loss [3.0% vs start
 of UTC day] · dd_from_peak [10.0% from high-water peak] · order_rate
 [>20 trades/hour/account] · price_dev [>1.0% vs cross-account median] ·
-connectivity [>10 min without a fresh engine equity stamp].
+connectivity [>10 min without a fresh engine equity stamp] · weekly_loss
+[0 = off; IC compose sets 20.0 = DRAWDOWN_WEEKLY_LIMIT] · consec_losses
+[0 = off; IC compose sets 3 = the engine circuit breaker].
 
 Group policies: DEMO/CENT = flatten + docker stop engine container + TG;
 REAL = bridge flatten ONLY + persistent block + URGENT TG — no code
@@ -55,6 +57,28 @@ KILL_PRICE_DEV_PCT, KILL_CONNECTIVITY_MINUTES, per-account
 KILL_DB_PATH_<name> / KILL_ENGINE_CONTAINER_<name>, repo-convention
 MT5_BRIDGE_<name>_HOST/_PORT, TG_BOT_TOKEN | TELEGRAM_BOT_TOKEN and
 TG_CHAT_ID | TELEGRAM_CHAT_ID.
+
+Job 20 (2026-11-28, คุณหมอ order via Hermes) — the cTrader era. The IC
+engines (docker-compose.ctrader-demo.yml) had NO supervisor at all; this
+file now carries a second venue:
+
+  · KILL_CTRADER_ACCOUNTS lists cTrader accounts (IC1/IC2). Their
+    observation is DB-ONLY — the proven phase-2 design, unchanged: equity,
+    drawdown and connectivity from the engine DB; NO bridge connection at
+    observe time and never account_info. The connection is built ONLY at
+    act time (flatten) via ctrader.bridge.CTraderBridge — the Open API is
+    server-side, so a second connection cannot disturb the engine's
+    (unlike the MT5 terminal-handle lesson). Boot is fail-closed: ctid
+    required, CTRADER_HOST_TYPE must be demo, and an ARMED supervisor
+    refuses to start without cTrader credentials.
+  · Two new triggers, thresholds = the values the IC engines already use
+    (in-engine lines): weekly_loss [KILL_WEEKLY_LOSS_PCT, default 0=off;
+    IC compose sets 20.0 = DRAWDOWN_WEEKLY_LIMIT 0.20] and consec_losses
+    [KILL_CONSEC_LOSSES, default 0=off; IC compose sets 3 = the engine
+    circuit breaker]. Both read the engine DB (weekly baseline from the
+    first usable equity of the ISO week; loss streak from live_trades).
+  · Engine stop is venue-neutral (Docker Engine API over docker.sock) —
+    the same DockerStopClient stops oracle-engine-ic1.
 """
 
 from __future__ import annotations
@@ -69,7 +93,7 @@ import sqlite3
 import statistics
 import sys
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace as dataclasses_replace
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
@@ -100,6 +124,8 @@ SYMBOL_CANDIDATES = ["XAUUSDm", "XAUUSD", "XAUUSD.i", "XAUUSDb", "XAUUSDc"]
 
 TRIGGER_DAILY_LOSS = "daily_loss"
 TRIGGER_DD_PEAK = "dd_from_peak"
+TRIGGER_WEEKLY_LOSS = "weekly_loss"
+TRIGGER_CONSEC_LOSSES = "consec_losses"
 TRIGGER_ORDER_RATE = "order_rate"
 TRIGGER_PRICE_DEV = "price_dev"
 TRIGGER_CONNECTIVITY = "connectivity"
@@ -107,6 +133,12 @@ TRIGGER_CONNECTIVITY = "connectivity"
 GROUP_DEMO = "demo"
 GROUP_CENT = "cent"
 GROUP_REAL = "real"
+
+# Venue (Job 20): which broker path an account's flatten takes. The mt5
+# venue rides the engine's RPyC bridge (handle-safe); the ctrader venue
+# builds its own Open API connection at ACT time only.
+VENUE_MT5 = "mt5"
+VENUE_CTRADER = "ctrader"
 
 
 # ─── Config ─────────────────────────────────────────────────────────────
@@ -154,12 +186,21 @@ class AccountTarget:
     bridge_port: int
     db_path: Optional[str]          # engine DB (read-only mount) or None
     engine_container: Optional[str] # None → never stopped (real group)
+    # Job 20: cTrader accounts carry their venue + ctid instead of an MT5
+    # bridge endpoint (bridge_host/bridge_port stay empty for them).
+    venue: str = VENUE_MT5
+    ctrader_ctid: int = 0           # ctidTraderAccountId (ctrader venue)
+    ctrader_host_type: str = "demo"  # boot-validated; never re-derived later
 
     @property
     def stoppable(self) -> bool:
         """Only non-real groups may ever be stopped — and only when the
         compose actually wired a container name for the account."""
         return self.group != GROUP_REAL and self.engine_container is not None
+
+    @property
+    def is_ctrader(self) -> bool:
+        return self.venue == VENUE_CTRADER
 
 
 @dataclass(frozen=True)
@@ -169,6 +210,8 @@ class KillConfig:
     state_path: str
     daily_loss_pct: float
     dd_pct: float
+    weekly_loss_pct: float      # 0 = trigger disabled (opt-in, Job 20)
+    consec_losses: int          # 0 = trigger disabled (opt-in, Job 20)
     order_rate_per_hour: int
     price_dev_pct: float
     connectivity_minutes: int
@@ -209,6 +252,60 @@ class KillConfig:
                     db_path=os.environ.get(f"KILL_DB_PATH_{name}") or None,
                     engine_container=container,
                 ))
+        # Job 20: the cTrader venue group. Policy is the demo one (flatten +
+        # docker stop) — the boot below refuses any non-demo host_type, so a
+        # live cTrader account can never be wired here (mirrors the engine's
+        # demo-only rule in scripts/oracle_runner.py).
+        for name in _parse_account_list(
+            os.environ.get("KILL_CTRADER_ACCOUNTS", "")
+        ):
+            if name in seen:
+                raise ValueError(
+                    f"account {name} appears in more than one kill group "
+                    "(fail-closed boot)"
+                )
+            seen.add(name)
+            ctid_raw = (
+                os.environ.get(f"CTRADER_ACCOUNT_ID_{name}")
+                or os.environ.get("CTRADER_ACCOUNT_ID", "")
+            ).strip()
+            try:
+                ctid = int(ctid_raw)
+            except ValueError as exc:
+                raise ValueError(
+                    f"KILL_CTRADER_ACCOUNTS has {name} but "
+                    f"CTRADER_ACCOUNT_ID_{name} / CTRADER_ACCOUNT_ID="
+                    f"{ctid_raw!r} is not a ctid (fail-closed boot)"
+                ) from exc
+            if not ctid:
+                raise ValueError(
+                    f"KILL_CTRADER_ACCOUNTS has {name} but no ctid "
+                    f"(CTRADER_ACCOUNT_ID_{name} / CTRADER_ACCOUNT_ID) — "
+                    "refusing to supervise an account it cannot identify "
+                    "(fail-closed boot)"
+                )
+            host_type = (
+                os.environ.get(f"CTRADER_HOST_TYPE_{name}")
+                or os.environ.get("CTRADER_HOST_TYPE")
+                or "demo"
+            ).strip().lower() or "demo"
+            if host_type != "demo":
+                raise ValueError(
+                    f"cTrader kill wiring for {name} is DEMO-ONLY "
+                    f"(CTRADER_HOST_TYPE={host_type!r}) — live cTrader "
+                    "accounts are out of scope (fail-closed boot)"
+                )
+            targets.append(AccountTarget(
+                name=name,
+                group=GROUP_DEMO,
+                bridge_host="",
+                bridge_port=0,
+                db_path=os.environ.get(f"KILL_DB_PATH_{name}") or None,
+                engine_container=os.environ.get(f"KILL_ENGINE_CONTAINER_{name}"),
+                venue=VENUE_CTRADER,
+                ctrader_ctid=ctid,
+                ctrader_host_type=host_type,
+            ))
         return cls(
             dry_run=_env_dry_run(),
             poll_seconds=max(_env_int("KILL_POLL_SECONDS", "30"), 5),
@@ -217,6 +314,8 @@ class KillConfig:
             ),
             daily_loss_pct=_env_float("KILL_DAILY_LOSS_PCT", "3.0"),
             dd_pct=_env_float("KILL_DD_PCT", "10.0"),
+            weekly_loss_pct=_env_float("KILL_WEEKLY_LOSS_PCT", "0"),
+            consec_losses=_env_int("KILL_CONSEC_LOSSES", "0"),
             order_rate_per_hour=_env_int("KILL_ORDER_RATE_PER_HOUR", "20"),
             price_dev_pct=_env_float("KILL_PRICE_DEV_PCT", "1.0"),
             connectivity_minutes=_env_int("KILL_CONNECTIVITY_MINUTES", "10"),
@@ -480,6 +579,53 @@ def count_trades_last_hour(db_path: str, account_name: str) -> Optional[int]:
         return None
 
 
+def count_consecutive_losses(db_path: str, account_name: str) -> Optional[int]:
+    """Trailing run of losing CLOSED trades (newest first), from the engine's
+    own DB — the same query the engine's circuit-breaker rehydration uses
+    (metty.core.db.get_loss_streak_state), read mode=ro.
+
+    Job 20: feeds the consec_losses trigger with the value the engine itself
+    uses (3). None = DB unreadable / account not enrolled / no live_trades
+    table yet — the trigger SKIPS, never invents a streak.
+    """
+    if not db_path:
+        return None
+    uri = f"file:{db_path}?mode=ro"
+    try:
+        conn = sqlite3.connect(uri, uri=True, timeout=5)
+        try:
+            row = conn.execute(
+                "SELECT id FROM accounts WHERE name = ?", (account_name,)
+            ).fetchone()
+            if row is None:
+                return None  # account not enrolled in this DB — skip
+            try:
+                rows = conn.execute(
+                    "SELECT pnl FROM live_trades "
+                    "WHERE account_id = ? AND is_open = 0 AND pnl IS NOT NULL "
+                    "ORDER BY exit_time DESC, id DESC",
+                    (row[0],),
+                ).fetchall()
+            except sqlite3.Error as exc:
+                # pre-live_trades schema (or dropped table) — not provable
+                logger.warning("[KS] %s loss-streak read failed (%s): %s",
+                               account_name, db_path, exc)
+                return None
+            streak = 0
+            for (pnl,) in rows:
+                if pnl is not None and float(pnl) < 0:
+                    streak += 1
+                else:
+                    break
+            return streak
+        finally:
+            conn.close()
+    except sqlite3.Error as exc:
+        logger.warning("[KS] %s loss-streak read failed (%s): %s",
+                       account_name, db_path, exc)
+        return None
+
+
 def read_account_snapshot(db_path: str, account_name: str) -> Optional[dict]:
     """The engine's per-cycle equity snapshot row (ISSUE-010 phase 2) —
     the supervisor's ONLY equity/heartbeat view of the account:
@@ -614,6 +760,179 @@ class DockerStopClient:
             return {"success": False, "error": str(exc)}
 
 
+# ─── cTrader flatten path (Job 20) ────────────────────────────────────────
+
+
+def _ctrader_credentials_configured() -> bool:
+    """Shared CTRADER_* credentials present (host .env via compose). The
+    ctid/host_type live on the target (boot-validated); credentials are
+    shared because one OAuth app serves the whole farm."""
+    return bool(
+        os.environ.get("CTRADER_CLIENT_ID")
+        and os.environ.get("CTRADER_CLIENT_SECRET")
+        and os.environ.get("CTRADER_ACCESS_TOKEN")
+    )
+
+
+class CTraderFlattener:
+    """Close-everything path for ONE cTrader account (Job 20, 2026-11-28).
+
+    The MT5 flatten rode the engine's RPyC bridge (handle-safe, because a
+    cycling client could kill the engine's terminal handle). cTrader has no
+    local terminal: the Open API is server-side, so this builds its OWN
+    bridge connection — but ONLY at act time. Observation stays DB-only
+    (the proven phase-2 design), so a healthy account never pays a
+    connection, and the log never shows account_info (the supervisor has
+    no reason to read it — equity comes from the engine DB).
+
+    The bridge is kept for the supervisor's lifetime after the first fire:
+    block-enforcement re-checks the account every cycle, and reconnecting
+    per cycle would pay the ~2s app+account auth each time (the sync-loop
+    hot-path rule). The sync loop thread is a daemon — it dies with the
+    process.
+
+    Fail-loud contract (same as HandleSafeBridge.flatten): None = positions
+    unreadable → the account is NOT declared flat; [] = genuinely flat.
+    """
+
+    def __init__(self, target: AccountTarget):
+        self.target = target
+        self._bridge = None
+
+    def _build_bridge(self):
+        from ctrader import CTraderConfig
+        from ctrader.bridge import CTraderBridge
+
+        config = CTraderConfig(
+            name=f"kill-switch-{self.target.name.lower()}",
+            client_id=os.environ.get("CTRADER_CLIENT_ID", ""),
+            client_secret=os.environ.get("CTRADER_CLIENT_SECRET", ""),
+            access_token=os.environ.get("CTRADER_ACCESS_TOKEN", ""),
+            # long-lived supervisor: the access token WILL age out before a
+            # trigger ever fires — refresh is attempted on expiry (below)
+            refresh_token=os.environ.get("CTRADER_REFRESH_TOKEN", ""),
+            account_id=self.target.ctrader_ctid,
+            # boot-validated demo — never re-derived here (a live host must
+            # not be reachable by fixing up env mid-flight)
+            host_type=self.target.ctrader_host_type,
+        )
+        # cache wins over env (ctrader.tokens boot order): a token another
+        # process refreshed is newer than whatever the host .env holds
+        cache_path = os.environ.get("CTRADER_TOKEN_CACHE", "")
+        if cache_path:
+            from ctrader.tokens import load_cached_token
+            cached = load_cached_token(Path(cache_path))
+            if cached and cached.get("access_token"):
+                config = config.model_copy(update={
+                    "access_token": cached["access_token"],
+                    "refresh_token": cached.get("refresh_token")
+                    or config.refresh_token,
+                })
+        return CTraderBridge(config)
+
+    def _maybe_refresh_token(self, bridge) -> bool:
+        """ONE OAuth refresh when the connect failed on an EXPIRED access
+        token — the named failure mode of a supervisor that only wakes
+        weeks after boot (CH_ACCESS_TOKEN_EXPIRED). Reuses the tested
+        ctrader.tokens facility (23/11 hardening); persists to
+        CTRADER_TOKEN_CACHE when set so the fresh token survives a
+        supervisor restart. Any failure → False: the caller reports
+        READ-FAILED (loud, manual) — never a silent flat."""
+        err = bridge.last_connect_error
+        code = getattr(err, "code", "") or ""
+        if "TOKEN_EXPIRED" not in code and "TOKEN_EXPIRED" not in str(err):
+            return False  # not an expiry — a refresh would be a wasted call
+        config = bridge.config
+        if not config.can_refresh:
+            logger.error(
+                "[KS] %s access token expired and CTRADER_REFRESH_TOKEN is "
+                "unset — cannot auto-refresh (manual token renewal required)",
+                self.target.name)
+            return False
+        from ctrader import tokens as ctrader_tokens
+        try:
+            fresh = ctrader_tokens.refresh_access_token(config)
+        except Exception as exc:
+            logger.error("[KS] %s token refresh failed: %s",
+                         self.target.name, exc)
+            return False
+        access = fresh.get("access_token") or ""
+        refresh = fresh.get("refresh_token") or config.refresh_token
+        if not access:
+            logger.error("[KS] %s token refresh returned no access_token",
+                         self.target.name)
+            return False
+        cache_path = os.environ.get("CTRADER_TOKEN_CACHE", "")
+        if cache_path:
+            try:
+                ctrader_tokens.save_token_cache(Path(cache_path), access,
+                                                 refresh)
+            except Exception as exc:
+                logger.warning(
+                    "[KS] token cache write failed (%s) — refreshed token "
+                    "NOT persisted for the next boot", exc)
+        from ctrader.bridge import CTraderBridge
+        self._bridge = CTraderBridge(config.model_copy(update={
+            "access_token": access, "refresh_token": refresh}))
+        logger.info("[KS] %s access token refreshed — retrying connect once",
+                    self.target.name)
+        return True
+
+    def _get_bridge(self):
+        """ONE bridge per flattener (= per account) for the supervisor's
+        lifetime. Building per flatten() call would start a new sync-loop
+        thread + connection per cycle — block-enforcement runs every cycle,
+        so that is a thread/connection leak by construction."""
+        if self._bridge is None:
+            self._bridge = self._build_bridge()
+        return self._bridge
+
+    def flatten(self) -> Optional[list[dict]]:
+        bridge = self._get_bridge()
+        try:
+            if not bridge.ensure_connected_sync(timeout=30):
+                # one refresh-and-retry when the token aged out (a
+                # supervisor that only wakes weeks later hits exactly this)
+                if not self._maybe_refresh_token(bridge):
+                    logger.error(
+                        "[KS] %s cTrader connect failed — CANNOT confirm "
+                        "the account is flat (manual check required)",
+                        self.target.name)
+                    return None
+                bridge = self._get_bridge()   # the refresh rebuilt it
+                if not bridge.ensure_connected_sync(timeout=30):
+                    logger.error(
+                        "[KS] %s cTrader connect failed after token "
+                        "refresh — CANNOT confirm the account is flat "
+                        "(manual check required)", self.target.name)
+                    return None
+            tickets = bridge.run_coroutine_sync(bridge.get_open_position_ids())
+            if tickets is None:
+                logger.error(
+                    "[KS] %s cTrader flatten ABORTED — positions unreadable; "
+                    "CANNOT confirm the account is flat "
+                    "(manual check required)", self.target.name)
+                return None
+            if not tickets:
+                return []
+            results: list[dict] = []
+            for ticket in tickets:
+                try:
+                    ok = bool(
+                        bridge.run_coroutine_sync(bridge.close_position(ticket))
+                    )
+                except Exception as exc:
+                    logger.error("[KS] %s close position %s failed: %s",
+                                 self.target.name, ticket, exc)
+                    ok = False
+                results.append({"ticket": ticket, "success": ok})
+            return results
+        except Exception as exc:
+            logger.error("[KS] %s cTrader flatten failed: %s",
+                         self.target.name, exc)
+            return None
+
+
 # ─── Persistent state ────────────────────────────────────────────────────
 
 
@@ -713,7 +1032,6 @@ def _observe(target: AccountTarget, now: datetime,
     the DB is a volume mount, so the last-known equity and its heartbeat
     are still read. The bridge is touched only for the price_dev tick."""
     obs = Observation(target=target)
-    obs.tcp_ok = probe_tcp(target.bridge_host, target.bridge_port)
 
     snap = read_account_snapshot(target.db_path or "", target.name)
     if snap is not None:
@@ -735,6 +1053,14 @@ def _observe(target: AccountTarget, now: datetime,
         obs.data_ok = obs.equity is not None and age is not None \
             and age <= connectivity_minutes
 
+    if target.is_ctrader:
+        # Job 20: cTrader observation is DB-ONLY — no MT5 bridge to probe,
+        # no tick cross-check (price_dev needs 3+ accounts anyway), and
+        # never account_info. The cTrader connection exists ONLY inside
+        # CTraderFlattener, at act time.
+        return obs
+
+    obs.tcp_ok = probe_tcp(target.bridge_host, target.bridge_port)
     if not obs.tcp_ok:
         return obs  # bridge unreachable — tick skipped, DB already read
     with HandleSafeBridge(target.bridge_host, target.bridge_port) as bridge:
@@ -754,7 +1080,7 @@ def evaluate_triggers(
     obs_by_name: dict[str, Observation],
     now: datetime,
 ) -> list[tuple[Observation, Trigger]]:
-    """All five triggers, evaluated independently. Missing data SKIPS a
+    """All seven triggers, evaluated independently. Missing data SKIPS a
     trigger (never invents a reading) — the connectivity trigger is the
     one that catches "data never arrives"."""
     fired: list[tuple[Observation, Trigger]] = []
@@ -771,6 +1097,14 @@ def evaluate_triggers(
             if day.get("date") != today:
                 acct["day"] = {"date": today, "start_equity": obs.equity}
                 logger.info("[KS] %s day baseline set: %.2f", name, obs.equity)
+            # Job 20: weekly baseline — first usable equity of the ISO week
+            # (Monday-anchored), same discipline as the daily baseline.
+            iso = now.isocalendar()
+            week_key = f"{iso[0]}-W{iso[1]:02d}"
+            week = acct.get("week") or {}
+            if week.get("week") != week_key:
+                acct["week"] = {"week": week_key, "start_equity": obs.equity}
+                logger.info("[KS] %s week baseline set: %.2f", name, obs.equity)
             # high-water = max of the supervisor's own memory, the
             # engine-side peak (accounts.peak_equity, maintained by
             # portfolio_manager) and the current equity — never lowered.
@@ -787,6 +1121,8 @@ def evaluate_triggers(
 
         if state.has_trigger(name, TRIGGER_DAILY_LOSS) and \
            state.has_trigger(name, TRIGGER_DD_PEAK) and \
+           state.has_trigger(name, TRIGGER_WEEKLY_LOSS) and \
+           state.has_trigger(name, TRIGGER_CONSEC_LOSSES) and \
            state.has_trigger(name, TRIGGER_ORDER_RATE) and \
            state.has_trigger(name, TRIGGER_PRICE_DEV) and \
            state.has_trigger(name, TRIGGER_CONNECTIVITY):
@@ -807,6 +1143,24 @@ def evaluate_triggers(
                      "equity": obs.equity},
                 )))
 
+        # ── weekly loss (Job 20: opt-in, IC compose sets 20.0 = the
+        # engines' DRAWDOWN_WEEKLY_LIMIT; 0 keeps the trigger off for the
+        # MT5-era compose untouched) ──
+        week = acct.get("week") or {}
+        week_start = float(week.get("start_equity") or 0)
+        if config.weekly_loss_pct > 0 and obs.data_ok and week_start > 0:
+            loss_pct = (week_start - obs.equity) / week_start * 100.0
+            if loss_pct >= config.weekly_loss_pct and \
+               not state.has_trigger(name, TRIGGER_WEEKLY_LOSS):
+                fired.append((obs, Trigger(
+                    TRIGGER_WEEKLY_LOSS,
+                    f"weekly loss {loss_pct:.2f}% >= "
+                    f"{config.weekly_loss_pct}% "
+                    f"(week start {week_start:.2f} → equity {obs.equity:.2f})",
+                    {"loss_pct": round(loss_pct, 2), "week_start": week_start,
+                     "equity": obs.equity},
+                )))
+
         # ── drawdown from high-water peak ──
         if obs.data_ok and peak > 0:
             dd_pct = (peak - obs.equity) / peak * 100.0
@@ -817,6 +1171,21 @@ def evaluate_triggers(
                     f">= {config.dd_pct}% (equity {obs.equity:.2f})",
                     {"dd_pct": round(dd_pct, 2), "peak": peak,
                      "equity": obs.equity},
+                )))
+
+        # ── consecutive losses (Job 20: opt-in, IC compose sets 3 = the
+        # engine circuit breaker's own limit — the supervisor backstops
+        # the same line the engine enforces on itself) ──
+        if config.consec_losses > 0 and \
+           not state.has_trigger(name, TRIGGER_CONSEC_LOSSES):
+            streak = count_consecutive_losses(
+                obs.target.db_path or "", name)
+            if streak is not None and streak >= config.consec_losses:
+                fired.append((obs, Trigger(
+                    TRIGGER_CONSEC_LOSSES,
+                    f"{streak} consecutive losses >= "
+                    f"{config.consec_losses} (engine DB loss streak)",
+                    {"streak": streak},
                 )))
 
         # ── order-rate anomaly (engine runaway loop) ──
@@ -925,6 +1294,10 @@ class KillSwitchSupervisor:
         self.config = config
         self.state = state
         self.docker = docker or DockerStopClient()
+        # Job 20: one lazily-built CTraderFlattener per cTrader account —
+        # the bridge (and its persistent sync-loop thread) exists only
+        # after the first fire, then lives for block-enforcement reuse.
+        self._ctrader_flatteners: dict[str, CTraderFlattener] = {}
         self._boot_time = datetime.now(timezone.utc)
         # connectivity "never had data" anchor (see evaluate_triggers)
         self.state._boot_time = self._boot_time
@@ -947,6 +1320,19 @@ class KillSwitchSupervisor:
                 if problem is not None:
                     raise ValueError(
                         "ARMED kill switch refusing to start — " + problem
+                    )
+            # Job 20: an armed cTrader target whose flatten cannot even
+            # authenticate is a guaranteed read-failure at fire time — the
+            # exact "cannot confirm flat" hole the fail-loud contract
+            # forbids. Refuse at boot instead.
+            for target in config.targets:
+                if target.is_ctrader and not _ctrader_credentials_configured():
+                    raise ValueError(
+                        f"ARMED kill switch refusing to start — cTrader "
+                        f"target {target.name} without CTRADER_CLIENT_ID / "
+                        "CTRADER_CLIENT_SECRET / CTRADER_ACCESS_TOKEN: "
+                        "flatten would be a guaranteed failure "
+                        "(fail-closed boot)"
                     )
         # hourly success-rate metric (ISSUE-010 phase 1 keeper): one log
         # line per account per hour — the operator's first answer to
@@ -1010,20 +1396,19 @@ class KillSwitchSupervisor:
             return {"dry_run": True, "actions": [],
                     "note": "KILL_SWITCH_DRY_RUN=1 — alert only, nothing stopped"}
         actions: list[str] = []
-        with HandleSafeBridge(target.bridge_host, target.bridge_port) as bridge:
-            results = bridge.flatten()
-            if results is None:
-                # read-failed — NEVER report a clean flatten here: real
-                # positions may still be open behind the broken read
-                logger.error("[KS] %s flatten READ-FAILED — account NOT "
-                             "confirmed flat", target.name)
-                actions.append(
-                    "flatten: READ-FAILED — bridge cannot report positions; "
-                    "account NOT confirmed flat (manual check required)")
-            else:
-                closed = sum(1 for r in results if r.get("success"))
-                failed = len(results) - closed
-                actions.append(f"flatten: {closed} closed, {failed} failed")
+        results = self._flatten(target)
+        if results is None:
+            # read-failed — NEVER report a clean flatten here: real
+            # positions may still be open behind the broken read
+            logger.error("[KS] %s flatten READ-FAILED — account NOT "
+                         "confirmed flat", target.name)
+            actions.append(
+                "flatten: READ-FAILED — bridge cannot report positions; "
+                "account NOT confirmed flat (manual check required)")
+        else:
+            closed = sum(1 for r in results if r.get("success"))
+            failed = len(results) - closed
+            actions.append(f"flatten: {closed} closed, {failed} failed")
         if target.stoppable:
             stop = self.docker.stop(target.engine_container)
             actions.append(
@@ -1033,6 +1418,18 @@ class KillSwitchSupervisor:
             actions.append("REAL group: container untouched (iron rule), "
                            "account marked BLOCKED — manual intervention required")
         return {"dry_run": False, "actions": actions, "note": ""}
+
+    def _flatten(self, target: AccountTarget) -> Optional[list[dict]]:
+        """Venue-selected flatten: MT5 rides the engine's bridge
+        (handle-safe), cTrader builds its own Open API connection at act
+        time. Both return the SAME fail-loud shape: None = unreadable,
+        [] = genuinely flat, one dict per closed position otherwise."""
+        if target.is_ctrader:
+            flattener = self._ctrader_flatteners.setdefault(
+                target.name, CTraderFlattener(target))
+            return flattener.flatten()
+        with HandleSafeBridge(target.bridge_host, target.bridge_port) as bridge:
+            return bridge.flatten()
 
     def _enforce_blocked(self, obs_by_name: dict[str, Observation]) -> None:
         """Armed mode only: accounts with ANY fired trigger stay enforced —
@@ -1044,18 +1441,16 @@ class KillSwitchSupervisor:
             acct = self.state.account(name)
             if not (acct.get("triggers") or {}):
                 continue
-            with HandleSafeBridge(obs.target.bridge_host,
-                                  obs.target.bridge_port) as bridge:
-                results = bridge.flatten()
-                if results is None:
-                    # read-failed — cannot verify the account is flat; say
-                    # so instead of silently passing (the block stays, the
-                    # VERIFICATION failed — the operator must look)
-                    logger.warning("[KS] %s BLOCK-enforcement flatten "
-                                   "read-failed — CANNOT verify the account "
-                                   "is flat (manual check required)", name)
-                    continue
-                closed = sum(1 for r in results if r.get("success"))
+            results = self._flatten(obs.target)
+            if results is None:
+                # read-failed — cannot verify the account is flat; say
+                # so instead of silently passing (the block stays, the
+                # VERIFICATION failed — the operator must look)
+                logger.warning("[KS] %s BLOCK-enforcement flatten "
+                               "read-failed — CANNOT verify the account "
+                               "is flat (manual check required)", name)
+                continue
+            closed = sum(1 for r in results if r.get("success"))
             if closed:
                 logger.info("[KS] %s BLOCK-enforcement flattened %d new "
                             "position(s)", name, closed)
@@ -1162,16 +1557,15 @@ def main(argv: Optional[list[str]] = None) -> int:
     )
 
     config = KillConfig.from_env()
-    if args.dry_run is not None:
-        # frozen dataclass — rebuild with the override
-        config = KillConfig(
-            dry_run=args.dry_run, poll_seconds=config.poll_seconds,
+    if args.dry_run is not None or args.state:
+        # frozen dataclass — replace keeps every field the CLI does not
+        # name (Job 20 added weekly/consec thresholds; an explicit rebuild
+        # here silently dropped one on every future field — replace is
+        # drift-proof by construction)
+        config = dataclasses_replace(
+            config,
+            dry_run=args.dry_run if args.dry_run is not None else config.dry_run,
             state_path=args.state or config.state_path,
-            daily_loss_pct=config.daily_loss_pct, dd_pct=config.dd_pct,
-            order_rate_per_hour=config.order_rate_per_hour,
-            price_dev_pct=config.price_dev_pct,
-            connectivity_minutes=config.connectivity_minutes,
-            targets=config.targets,
         )
     state = KillState(config.state_path).load()
 
@@ -1185,6 +1579,14 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     supervisor = KillSwitchSupervisor(config, state)
     if args.once:
+        # Job 20 pre-flight contract: the once-cycle log must state the
+        # arm state explicitly (dry_run=False is what the deploy runbook
+        # greps for BEFORE trusting a cycle's "0 triggers").
+        logger.info(
+            "[KS] once-cycle: dry_run=%s poll=%ss accounts=%s",
+            config.dry_run, config.poll_seconds,
+            ",".join(t.name for t in config.targets),
+        )
         alerts = supervisor.cycle()
         logger.info("[KS] once-cycle done: %d trigger(s) fired%s",
                     len(alerts), " (dry-run)" if config.dry_run else "")

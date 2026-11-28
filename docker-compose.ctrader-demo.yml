@@ -20,14 +20,21 @@
 # - CTRADER_HOST_TYPE_ICn=demo HARD-CODED, and the runner refuses non-demo
 #   engine wiring anyway (belt + suspenders).
 # - ${...} ONLY for credentials (CTRADER_CLIENT_ID/CLIENT_SECRET/
-#   ACCESS_TOKEN, TG_*) — everything else hard-coded so a stale host .env
-#   can never win (repo lesson: ML_FILTER_ENABLED / RISK_PER_TRADE class).
+#   ACCESS_TOKEN/REFRESH_TOKEN, TG_*) — everything else hard-coded so a
+#   stale host .env can never win (repo lesson: ML_FILTER_ENABLED /
+#   RISK_PER_TRADE class).
 # - One account per container (ACCOUNTS=ICn): the bridge factory is a
 #   process-wide seam — the runner guards mismatches by name, but the
 #   deployment shape keeps one engine per process by construction.
-# - No kill switch in this compose (out of scope for the demo phase);
-#   protection = broker-side SL on every order + engine risk 0.005 +
-#   TradeBlocker 10/30/0.05 + in-engine drawdown lines.
+# - kill-switch-ic (Job 20, 28/11): the cTrader-era supervisor over the
+#   ARMED engine (IC1). IC1 only — arming anything of IC2 (engine flip OR
+#   supervisor enforcement) is a separate decision after IC2's own
+#   verification pass. KILL_* values are HARD-CODED = the engine's own
+#   lines (daily 10% / weekly 20% / 3 consecutive losses); observation is
+#   DB-only (engine equity stamps), cTrader is touched ONLY to flatten.
+#   In-engine protection (broker-side SL + risk 0.005 + TradeBlocker +
+#   drawdown lines) stays exactly as it was — the supervisor is the
+#   INDEPENDENT backstop above it.
 
 services:
   oracle-engine-ic1:
@@ -199,3 +206,82 @@ services:
     volumes:
       - /opt/god-port/data/ic2:/app/data
     restart: unless-stopped
+
+  # Job 20 (28/11): the cTrader-era kill switch — an INDEPENDENT supervisor
+  # above the engines (FIA layer), same role as docker-compose.vps.yml's
+  # kill-switch but venue-correct: no MT5 bridge anywhere.
+  #
+  #   observation  DB-only (engine equity stamps in oracle_ic1.db) — the
+  #                supervisor never calls account_info, never probes a
+  #                bridge; connectivity = equity_ts freshness
+  #   flatten      cTrader Open API, connection built ONLY at fire time
+  #   engine stop  Docker Engine API over docker.sock (oracle-engine-ic1)
+  #
+  # ARMED from day one (KILL_SWITCH_DRY_RUN=0 hard-coded): IC1's engine is
+  # ARMED, so a dry-run-only supervisor would be decoration. The deploy
+  # runbook (handoff) still requires the --once pre-flight on the VPS
+  # BEFORE `up -d`: 0 triggers on the live DB + dry_run=False in the log.
+  # Thresholds = the engine's own lines (ค่าที่ใช้อยู่):
+  #   daily 10.0   = DRAWDOWN_DAILY_LIMIT_IC1=0.10
+  #   weekly 20.0  = DRAWDOWN_WEEKLY_LIMIT_IC1=0.20
+  #   dd 20.0      = DRAWDOWN_ACCOUNT_LIMIT_IC1=0.20
+  #   consec 3     = the engine circuit breaker's consecutive_loss_limit
+  kill-switch-ic:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: kill-switch-ic
+    command: ["python3", "scripts/kill_switch.py"]
+    environment:
+      - KILL_SWITCH_DRY_RUN=0
+      - KILL_POLL_SECONDS=30
+      - KILL_STATE_PATH=/ks/state/kill_switch_state.json
+      # ISSUE-092: heartbeat-age healthcheck — 3 × the 30s poll
+      - HEARTBEAT_PATH=/ks/state/heartbeat.json
+      - HEARTBEAT_MAX_AGE_SECONDS=90
+      # IC1 only. IC2 is NOT listed: its engine is DRY_RUN=1 and arming
+      # supervisor enforcement over it is a separate decision.
+      - KILL_CTRADER_ACCOUNTS=IC1
+      # MT5-era groups are EMPTY here (defaults would add phantom MT5
+      # accounts B,C,D,P1-P3,A with no DB wiring — their connectivity
+      # triggers would fire after 10 min and spam TG).
+      - KILL_DEMO_ACCOUNTS=
+      - KILL_CENT_ACCOUNTS=
+      - KILL_REAL_ACCOUNTS=
+      # ── thresholds = the engine's own lines (hard-coded, ห้าม ${...}) ──
+      - KILL_DAILY_LOSS_PCT=10.0
+      - KILL_WEEKLY_LOSS_PCT=20.0
+      - KILL_DD_PCT=20.0
+      - KILL_CONSEC_LOSSES=3
+      - KILL_ORDER_RATE_PER_HOUR=20
+      - KILL_PRICE_DEV_PCT=1.0
+      - KILL_CONNECTIVITY_MINUTES=10
+      # ── per-account wiring ──
+      - KILL_DB_PATH_IC1=/ksdata/ic1/oracle_ic1.db
+      - KILL_ENGINE_CONTAINER_IC1=oracle-engine-ic1
+      # cTrader wiring for the flatten path — demo only; the supervisor
+      # boot refuses anything else (same rule as the engine wiring).
+      - CTRADER_ACCOUNT_ID_IC1=49633503
+      - CTRADER_HOST_TYPE_IC1=demo
+      # Credentials from host .env ONLY — never in this repo
+      - CTRADER_CLIENT_ID=${CTRADER_CLIENT_ID:-}
+      - CTRADER_CLIENT_SECRET=${CTRADER_CLIENT_SECRET:-}
+      - CTRADER_ACCESS_TOKEN=${CTRADER_ACCESS_TOKEN:-}
+      - CTRADER_REFRESH_TOKEN=${CTRADER_REFRESH_TOKEN:-}
+      - TG_BOT_TOKEN=${TG_BOT_TOKEN:-}
+      - TG_CHAT_ID=${TG_CHAT_ID:-}
+    volumes:
+      - kill-switch-ic-state:/ks/state
+      # engine DB, WRITABLE mount (NOT :ro): WAL needs the -shm sidecar
+      # even on mode=ro reads — a read-only mount made every read fail
+      # with CANTOPEN on the VPS (2026-11-16). Safety stays at the sqlite
+      # layer (mode=ro).
+      - /opt/god-port/data/ic1:/ksdata/ic1
+      # docker stop for the engine container — same stdlib stop-only client
+      # as the VPS supervisor (no docker CLI in the image, no start path).
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: unless-stopped
+
+volumes:
+  kill-switch-ic-state:
+    driver: local
