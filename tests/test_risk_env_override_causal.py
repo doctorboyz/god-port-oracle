@@ -219,11 +219,12 @@ def _compose_risk_env(compose_path: Path) -> dict:
 
 
 class TestComposeRiskIntent:
-    """farm P11–P24 (+P31–P35) + demo B/C/D + cent P1–P3: the per-account
-    risk each compose pins must reach the REAL object even under
-    runner-style construction (risk_config from the generic 2% default).
-    The farm believed it ran 0.5% from day one — this locks that belief
-    into the runtime path that was silently broken."""
+    """farm P11–P24 minus P11/P16 (killed 5/12/69, GATE) (+P31–P35) +
+    demo B/C/D + cent P1–P3: the per-account risk each compose pins must
+    reach the REAL object even under runner-style construction (risk_config
+    from the generic 2% default). The farm believed it ran 0.5% from day
+    one — this locks that belief into the runtime path that was silently
+    broken."""
 
     @pytest.fixture(scope="class")
     def compose_risk(self):
@@ -234,9 +235,13 @@ class TestComposeRiskIntent:
         # A joined the set in the P0 repurpose (17/11, คุณหมอสั่งผ่าน
         # Hermes): account A now runs the P22 champion live with
         # RISK_PER_TRADE_A=0.005 hard-coded — same intent as the ladder.
+        # P11+P16 killed 5/12/69 (140e8a6, GATE คุณหมออนุมัติ — PF 0.59/0.70,
+        # MaxDD 54.5/63.6%, limiter ล็อกถาวร): the farm1 MR axis is now 12
+        # accounts — the regeneration (c9d3927) emits no risk env for the two
+        # dead clones, so they must NOT be in the compose set either.
         expected = (
             {"A", "B", "C", "D", "P1", "P2", "P3"}
-            | {f"P{i}" for i in range(11, 25)}
+            | {f"P{i}" for i in range(11, 25) if i not in (11, 16)}
             | {f"P{i}" for i in range(31, 36)}
         )
         assert set(compose_risk) == expected, (
@@ -256,7 +261,9 @@ class TestComposeRiskIntent:
     @pytest.mark.parametrize("acct,db_needed", [
         *(("B", False), ("C", False), ("D", False)),
         *(("P1", True), ("P2", True), ("P3", True)),
-        *((f"P{i}", True) for i in range(11, 25)),
+        # P11+P16 killed 5/12/69 (140e8a6, GATE คุณหมออนุมัติ) — no compose
+        # risk env exists for them, so no runtime-landing case either
+        *((f"P{i}", True) for i in range(11, 25) if i not in (11, 16)),
         *((f"P{i}", True) for i in range(31, 36)),
     ])
     def test_compose_risk_lands_on_object(self, monkeypatch, p_db, acct,
