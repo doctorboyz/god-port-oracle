@@ -102,6 +102,26 @@ FEED_DEFAULTS = {
     "poll_interval": "300",       # M5 poll seconds (bridge runs at 60)
 }
 
+# cTrader era (2026-11-23, IC Markets): fetcher credentials interpolate from
+# the HOST .env at deploy time — never baked into the repo or the image (the
+# strip-env command below removes the image-side .env anyway). Missing token
+# = the fetcher fails loud, never a yfinance fallback; the engines' stale
+# guard blocks trading meanwhile. Ported from the VPS hand-edit into the
+# generator 5/12 (Job 22 deploy) so a regen can never strip the era.
+CTRADER_FETCHER_ENV = [
+    "CTRADER_CLIENT_ID=${CTRADER_CLIENT_ID:-}",
+    "CTRADER_CLIENT_SECRET=${CTRADER_CLIENT_SECRET:-}",
+    "CTRADER_ACCESS_TOKEN=${CTRADER_ACCESS_TOKEN:-}",
+    # OAuth auto-refresh (hardening 23/11): absent = refresh disabled, an
+    # expired token freezes the feed fail-loud (never yfinance).
+    "CTRADER_REFRESH_TOKEN=${CTRADER_REFRESH_TOKEN:-}",
+    "CTRADER_ACCOUNT_ID=${CTRADER_ACCOUNT_ID:-0}",
+    # Demo-first is mandatory on first real connection (ctrader/README.md)
+    "CTRADER_HOST_TYPE=${CTRADER_HOST_TYPE:-demo}",
+    "CTRADER_NAME=${CTRADER_NAME:-ctrader-paper}",
+    "CTRADER_SYMBOL=${CTRADER_SYMBOL:-XAUUSD}",
+]
+
 
 def _fetcher_service(cfg: dict) -> dict:
     """paper-fetcher service — the ONLY service allowed to write the feed."""
@@ -115,6 +135,8 @@ def _fetcher_service(cfg: dict) -> dict:
         ]
         if int(feed["poll_interval"]) > 60:
             feed["poll_interval"] = "60"  # realtime — keep bar age << 6 min
+    elif source == "ctrader":
+        env += CTRADER_FETCHER_ENV
     env += [
         # ISSUE-092: heartbeat-age healthcheck (fetcher stamps the feed dir)
         "HEARTBEAT_PATH=/app/feed/heartbeat.json",
@@ -248,7 +270,20 @@ def _bet_service(cfg: dict, group: dict) -> dict:
 
 def build_compose(cfg: dict) -> dict:
     services: dict = {"paper-fetcher": _fetcher_service(cfg)}
+    defined = cfg.get("variants") or {}
     for group in cfg.get("groups", []):
+        # Dead-variant guard (Job 22 deploy, 5/12): a group listing a name
+        # with no `variants:` entry aborts the regen instead of emitting a
+        # bare STRATEGY_ID line — the P11/P16 kill (140e8a6, GATE) is
+        # enforced by this check, not by memory.
+        missing = [n for n in group["variants"] if n not in defined]
+        if missing:
+            raise ValueError(
+                f"group {group['name']} lists variant(s) {missing} with no "
+                "farm_variants.yml entry (killed? removed?) — drop them from "
+                "the group or give them an env block; a regen must never "
+                "half-wire a dead clone back into the farm"
+            )
         if group.get("engine") == "bet":
             services[_bet_service_name(group)] = _bet_service(cfg, group)
             continue

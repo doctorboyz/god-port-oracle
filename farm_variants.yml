@@ -19,22 +19,24 @@
 # คนละแบบ ซึ่งต้องเป็น container แยกเพราะ flag อ่านตอน import
 
 # ─── Feed source (paper-fetcher) ──────────────────────────────────────────
-# 2026-10-30 (คุณหมอสั่งตรง): paper farm สลับ feed เป็น Exness XAUUSD realtime
-# ผ่าน bridge บน VPS (Tailscale) — ราคาเดียวกับ demo B/C/D เป๊ะ เพื่อให้
-# เทียบ per-signal ได้จริง (gap ที่เหลือ = execution costs ล้วน)
-# 2026-10-30 (ชั่วโมงเดียวกัน — race fix): ชี้ mt5q แทน mt5b — fetcher กับ
-# demo engine B เคยใช้ terminal ร่วมกัน: engine shutdown ทุก cycle ทำให้ fetcher
-# ตาบอดเป็นช่วง (heal วน 12 ครั้ง/3 ชม. แท่งหายเป็นพักๆ) — mt5q = ราคาอย่างเดียว
-# login demo B, mt5b คืนให้ engine B · (หมายเหตุ: stream-closed ใน log engine เป็น
-# baseline ของ engine เอง B=C=D เท่ากันเป๊ะ — ไม่ใช่ผลจาก fetcher, ดู retro
-# mt5q-dedicated-bridge)
-# สลับกลับ: source: yfinance (fetcher จะ era-switch history ให้เอง — ห้าม
-# mix สอง feed ใน history เดียว)
+# 2026-11-23 (cTrader era): Exness VPS bridges/terminals หมดไป (17-18/11) —
+# feed สลับเป็น IC Markets cTrader spot ผ่าน Open API (fetcher era
+# ic-ctrader) · credentials มาจาก HOST .env ตอน deploy เท่านั้น (ไม่มีใน repo)
+# · token หาย = fail-loud freeze ห้าม fallback yfinance
+# 2026-10-30 (คุณหมอสั่งตรง): ยุคก่อนหน้า — Exness XAUUSD realtime ผ่าน bridge
+# บน VPS (Tailscale) ราคาเดียวกับ demo B/C/D เป๊ะ (race fix ชั่วโมงเดียวกัน:
+# ชี้ mt5q แทน mt5b — fetcher กับ engine B เคยแชร์ terminal จน fetcher ตาบอด
+# เป็นช่วง, ดู retro mt5q-dedicated-bridge)
+# สลับกลับ (rollback): source: bridge หรือ yfinance — fetcher era-switch
+# history ให้เอง ห้าม mix สอง feed ใน history เดียว
+# 5/12 (Job 22 deploy): source กลายเป็น ctrader ในไฟล์นี้ให้ตรงกับที่ deploy
+# จริง (ก่อนหน้านี้บล็อก CTRADER_* อยู่แค่ใน hand-edit บน VPS — regen ครั้ง
+# ต่อไปจะลบ era ทิ้ง)
 feed:
-  source: bridge
-  bridge_host: vpsdeluna      # tailnet MagicDNS ของ VPS (mt5q: 5012→8001)
+  source: ctrader            # IC Markets cTrader Open API (era ic-ctrader)
+  bridge_host: vpsdeluna     # (ยุค bridge — bet engine ยังอ่านค่านี้)
   bridge_port: "5012"
-  poll_interval: "60"         # วินาที — realtime ต้องเร็วกว่า cycle engine (300s)
+  poll_interval: "60"        # วินาที — realtime ต้องเร็วกว่า cycle engine (300s)
 
 common:
   # applied to every variant unless overridden in variants.<name>.env
