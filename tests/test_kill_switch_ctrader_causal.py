@@ -83,7 +83,9 @@ def make_ic_config(monkeypatch, tmp_path, **env):
         "KILL_DAILY_LOSS_PCT": "10.0",
         "KILL_WEEKLY_LOSS_PCT": "20.0",
         "KILL_DD_PCT": "20.0",
-        "KILL_CONSEC_LOSSES": "3",
+        # Job 23: mirrors the compose service — consec 5 during the demo
+        # collection window (revert to 3 when n=30 closes).
+        "KILL_CONSEC_LOSSES": "5",
         "KILL_ORDER_RATE_PER_HOUR": "20",
         "KILL_PRICE_DEV_PCT": "1.0",
         "KILL_CONNECTIVITY_MINUTES": "10",
@@ -287,12 +289,14 @@ class TestKillSwitchIcComposeContract:
     def test_thresholds_are_the_engines_own_lines(self, doc):
         """ค่าที่ใช้อยู่: daily 10 = DRAWDOWN_DAILY_LIMIT 0.10 · weekly 20
         = DRAWDOWN_WEEKLY_LIMIT 0.20 · dd 20 = DRAWDOWN_ACCOUNT_LIMIT 0.20
-        · consec 3 = the engine circuit breaker's consecutive_loss_limit."""
+        · consec 5 = Job 23 (คุณหมออนุมัติ 6/12 01:40) — คลายจากเส้น
+        engine 3→5 เฉพาะช่วงเก็บ demo (n=30): ที่ 3 โอกาสโดน halt ซ้ำ
+        66–85% (p_loss 0.45–0.545) · คืนเป็น 3 เมื่อปิดหน้าต่างเก็บ."""
         env = _ks_env(doc)
         assert env["KILL_DAILY_LOSS_PCT"] == "10.0"
         assert env["KILL_WEEKLY_LOSS_PCT"] == "20.0"
         assert env["KILL_DD_PCT"] == "20.0"
-        assert env["KILL_CONSEC_LOSSES"] == "3"
+        assert env["KILL_CONSEC_LOSSES"] == "5"
 
     def test_no_interpolation_outside_credentials(self, doc):
         for e in doc["services"]["kill-switch-ic"]["environment"]:
@@ -358,7 +362,7 @@ class TestKillSwitchIcComposeContract:
         assert config.daily_loss_pct == 10.0
         assert config.weekly_loss_pct == 20.0
         assert config.dd_pct == 20.0
-        assert config.consec_losses == 3
+        assert config.consec_losses == 5
         assert target.db_path == "/ksdata/ic1/oracle_ic1.db"
         assert target.engine_container == "oracle-engine-ic1"
 
