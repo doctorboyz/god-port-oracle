@@ -92,6 +92,30 @@ class CTraderEngineAdapter:
         """True/False/None (None = UNKNOWN — never treat as gone)."""
         return self._bridge.position_exists_sync(ticket)
 
+    def amend_position_sl_sync(
+        self,
+        ticket: int,
+        stop_loss: Optional[float] = None,
+        take_profit: Optional[float] = None,
+    ) -> bool:
+        """Amend a position's SL/TP (bool) — the Job 22 trailing-SL sync
+        surface. Same failure shape as every sync wrapper: False on any
+        failure, never raises (run_coroutine_sync propagates submit
+        timeouts/loop errors, so they are caught here); the engine retries
+        the amend next cycle when the level has moved again."""
+        if not self._bridge.ensure_connected_sync():
+            return False
+        try:
+            return bool(self._bridge.run_coroutine_sync(
+                self._bridge.amend_position_sltp(ticket, stop_loss, take_profit),
+            ))
+        except Exception as exc:  # noqa: BLE001 — never raise to the engine
+            logger.warning(
+                "[%s] amend_position_sl_sync(%s) failed: %s",
+                self._account, ticket, exc,
+            )
+            return False
+
     def fetch_deal_history_sync(
         self, symbol: str = "XAUUSD", days_back: int = 7,
     ) -> Optional[list[dict]]:

@@ -136,10 +136,13 @@ class TestPortfolioAxis2Contract:
 
     def test_farm1_has_p23_with_exact_knobs(self):
         env = _env(_services(), "farm1")
+        # P11+P16 killed 5/12/69 (140e8a6, GATE คุณหมออนุมัติ — PF 0.59/0.70,
+        # MaxDD 54.5/63.6%, limiter ล็อกถาวร) — the approved farm1 MR axis
+        # minus the two dead clones; trade history stays in farm1.db.
         assert _knob(env, "ACCOUNTS") == (
-            "P11,P12,P13,P14,P15,P16,P17,P18,P19,P20,P21,P22,P23,P24"), (
+            "P12,P13,P14,P15,P17,P18,P19,P20,P21,P22,P23,P24"), (
             "P23 + P24 (2026-11-07: P22 clone at RR 1.00) — the approved "
-            "farm1 MR axis"
+            "farm1 MR axis, minus P11+P16 (killed 5/12/69, GATE)"
         )
         assert _knob(env, "RR_RATIO_P23") == "1.20"
         assert _knob(env, "MR_BOLL_THRESHOLD_P23") == "0.85"
@@ -192,11 +195,10 @@ class TestPortfolioAxis2Contract:
 
     def test_p11_to_p22_env_untouched(self):
         # The pre-axis-2 winners must come out byte-identical from the
-        # regeneration — axis 2 is additive only.
+        # regeneration — axis 2 is additive only. P11+P16 are NOT here:
+        # killed 5/12/69 (140e8a6, GATE คุณหมออนุมัติ) — removed from the
+        # variants list, so the regeneration emits no env for them.
         expected = {
-            "P11": {"RR_RATIO": "0.80", "MR_BOLL_THRESHOLD": "0.70",
-                    "TIME_STOP_BARS": "12", "TRAILING_TP_ENABLED": "0",
-                    "ATR_MULTIPLIER": "2.0"},
             "P12": {"RR_RATIO": "1.00", "MR_BOLL_THRESHOLD": "0.80",
                     "TIME_STOP_BARS": "12", "TRAILING_TP_ENABLED": "0"},
             "P13": {"RR_RATIO": "1.20", "MR_BOLL_THRESHOLD": "0.85"},
@@ -204,8 +206,6 @@ class TestPortfolioAxis2Contract:
                     "ATR_MULTIPLIER": "1.5"},
             "P15": {"RR_RATIO": "0.80", "MR_BOLL_THRESHOLD": "0.70",
                     "ATR_MULTIPLIER": "2.5"},
-            "P16": {"RR_RATIO": "0.80", "MR_BOLL_THRESHOLD": "0.70",
-                    "TIME_STOP_BARS": "24"},
             "P17": {"RR_RATIO": "1.00", "MR_BOLL_THRESHOLD": "0.80",
                     "MIN_CONFIDENCE": "0.50", "BUY_MIN_CONFIDENCE": "0.50"},
             "P18": {"RR_RATIO": "1.00", "MR_BOLL_THRESHOLD": "0.80",
@@ -228,3 +228,14 @@ class TestPortfolioAxis2Contract:
                     f"{knob}_{name} drifted from the pre-axis-2 value "
                     f"{value!r} — axis 2 must be additive only"
                 )
+        # the kill must stay visible: NO env may exist for the dead clones —
+        # a resurrected P11/P16 line is a regeneration bug, not nostalgia
+        # (killed 5/12/69, 140e8a6, GATE คุณหมออนุมัติ)
+        for name in ("P11", "P16"):
+            assert all(
+                not e.startswith(f"{knob}_{name}=")
+                for knob in ("RR_RATIO", "MR_BOLL_THRESHOLD",
+                             "TIME_STOP_BARS", "TRAILING_TP_ENABLED",
+                             "ATR_MULTIPLIER")
+                for e in env
+            ), f"{name} was killed 5/12/69 (GATE) — no env may exist for it"

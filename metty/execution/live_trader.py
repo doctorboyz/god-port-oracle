@@ -413,6 +413,20 @@ class LiveTrader:
             f"TRAILING_TP_ENABLED_{_acct}",
             os.environ.get("TRAILING_TP_ENABLED", "1"),
         ) == "1"
+        # Job 22 (2026-12-06): trailing bar-close — push the trail level down
+        # as the BROKER-side SL on every arm/move. The engine evaluates
+        # trailing once per cycle (300s) but the broker only knows the SL
+        # from entry, so an intrabar reversal rode the full old SL on demo
+        # IC1 while its paper twin exited at trailing_tp (exit-path
+        # divergence 22.2% vs the 20% GATE line, 5/12). Default 0 =
+        # engine-only trailing — byte-for-byte legacy behavior for every
+        # account that does not opt in (the farms share this codebase).
+        self._trailing_broker_sl_sync = os.environ.get(
+            f"TRAILING_BROKER_SL_SYNC_{_acct}",
+            os.environ.get("TRAILING_BROKER_SL_SYNC", "0"),
+        ) == "1"
+        # last level pushed to the broker per ticket — amend only on movement
+        self._trailing_sl_synced: dict = {}
         # Swing-path max spread gate in POINTS (XAUUSD point=0.01 → 30 pts = $0.30).
         # Legacy swing path had NO spread gate; default 0 = off.
         self._max_spread_points = int(float(os.environ.get(
@@ -1911,6 +1925,65 @@ class LiveTrader:
             )
             return None
 
+    def _sync_trailing_sl_to_broker(
+        self, ticket: int, direction: str, trailing_level: float,
+        original_sl: float,
+    ) -> bool:
+        """Job 22: amend the broker position's SL to the trailing level.
+
+        Called on every trailing evaluation where the level has armed or
+        MOVED — the broker then closes an intrabar reversal at the trail
+        (locking profit like the paper path) instead of the original SL.
+        Idempotent by level: an unchanged level (same MFE peak) does not
+        re-amend; a failed amend retries next cycle (level not recorded).
+
+        The level is clamped against the trade's own SL (BUY: never below
+        it, SELL: never above it) — the sync must only ever TIGHTEN the
+        broker stop; a knob combo that puts the armed trail beyond the
+        entry SL must not widen the per-trade risk the engine priced in.
+        """
+        level = round(float(trailing_level), 2)
+        if original_sl and original_sl > 0:
+            if direction == "BUY":
+                level = max(level, round(float(original_sl), 2))
+            else:  # SELL
+                level = min(level, round(float(original_sl), 2))
+        if self._trailing_sl_synced.get(ticket) == level:
+            return True
+        try:
+            from metty.bridge.client import MT5Bridge
+            # same seam as the other self-serve sites — the cTrader wiring
+            # injects the adapter here, per account, one process each
+            bridge = MT5Bridge(get_bridge_config(self.account))
+            amend = getattr(bridge, "amend_position_sl_sync", None)
+            if amend is None:
+                logger.warning(
+                    "[%s] TRAILING_BROKER_SL_SYNC is on but this bridge has "
+                    "no amend_position_sl_sync — broker SL stays at entry "
+                    "level (engine-only trailing)", self.display_name,
+                )
+                return False
+            ok = bool(amend(ticket, level))
+        except Exception as e:
+            logger.warning(
+                "[%s] trailing SL sync failed for ticket %s: %s",
+                self.display_name, ticket, e,
+            )
+            return False
+        if ok:
+            self._trailing_sl_synced[ticket] = level
+            logger.info(
+                "[%s] trailing SL synced to broker: ticket=%s sl=%.2f",
+                self.display_name, ticket, level,
+            )
+        else:
+            logger.warning(
+                "[%s] broker refused trailing SL amend for ticket %s "
+                "(sl=%.2f) — retrying next cycle",
+                self.display_name, ticket, level,
+            )
+        return ok
+
     def _monitor_positions(self, candles: dict[str, pd.DataFrame]) -> list[dict]:
         """Check open trades for exit conditions (SL/TP hit, max holding)."""
         open_trades = get_open_trades(self.account_id, self.db_path)
@@ -1969,6 +2042,10 @@ class LiveTrader:
                     tp1_hit = True
 
                 if tp1_hit:
+                    # Job 22: the TP1 path exits via continue — drop the
+                    # sync state here too, or the closed ticket leaks in
+                    # the map (the main exit branch never sees this trade)
+                    self._trailing_sl_synced.pop(trade.get("ticket"), None)
                     closed.extend(self._execute_tp1_close(trade, tp1_price, mfe_mae, now_str))
                     continue  # Trade closed + scale-in opened, skip normal exit
 
@@ -1995,6 +2072,15 @@ class LiveTrader:
                     else:  # SELL
                         trough = entry_price - mfe_mae["mfe"]
                         trailing_level = trough * (1 + self.risk.trailing_trail_pct / 100.0)
+
+            # Job 22: accounts opted in via TRAILING_BROKER_SL_SYNC_{acct}
+            # get the armed/moved trail pushed down as the broker SL — but
+            # only on cycles where the position STAYS OPEN (below, after
+            # exit_reason is fully decided). Amending on the closing cycle
+            # would send an SL already on the wrong side of price (the
+            # broker rejects it) and log a false "retrying next cycle" —
+            # the position closes this cycle, there is no next one.
+            # Paper trades (no ticket) and opted-out accounts: untouched.
 
             # ISSUE-106: weekend pre-close takes precedence — flatten at market
             # (exit_price stays the current mid; the dry-run exit fill below
@@ -2041,6 +2127,24 @@ class LiveTrader:
                 if time_stop > 0 and bars_held >= time_stop:
                     exit_reason = "max_holding"
 
+            # Job 22: the trail pushes to the broker here — every cycle the
+            # position SURVIVES (exit_reason is None). On a surviving cycle
+            # the broker SL must already hold the new level before the
+            # 300s gap opens where an intrabar reversal would ride the old
+            # SL; on a closing cycle the amend is pointless (position gone)
+            # and its level would sit on the wrong side of price.
+            if (
+                self._trailing_broker_sl_sync
+                and exit_reason is None
+                and trailing_armed
+                and trailing_level is not None
+                and not self.dry_run
+                and trade.get("ticket")
+            ):
+                self._sync_trailing_sl_to_broker(
+                    int(trade["ticket"]), direction, float(trailing_level), sl,
+                )
+
             # ISSUE-041 vanish check: candle-based detection is blind to
             # broker-side closes that happen intra-bar and recover by the bar
             # close (SL gapped through on news, then price bounced back above
@@ -2074,6 +2178,9 @@ class LiveTrader:
                     # leave open, retry the vanish check next cycle
 
             if exit_reason:
+                # Job 22: the closed ticket never amends again — drop the
+                # last-synced trail level so the map cannot grow unbounded
+                self._trailing_sl_synced.pop(trade.get("ticket"), None)
                 # ISSUE-098: dry-run close fills cross the spread's other half
                 # (BUY sells at bid, SELL buys at ask) — priced from the spread
                 # recorded at entry, so legacy rows without one are untouched.

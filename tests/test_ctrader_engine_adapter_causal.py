@@ -58,6 +58,11 @@ ADAPTER_ENGINE_SURFACE = {
     "send_order",
     "close_position_with_fill",
     "close_position",
+    # Job 22 (2026-12-06): trailing bar-close — the engine's
+    # _sync_trailing_sl_to_broker amends the broker SL on every arm/move
+    # for accounts opted in via TRAILING_BROKER_SL_SYNC_{acct} (IC1
+    # re-arm prep; exit-path divergence 22.2% vs the 20% GATE line)
+    "amend_position_sl_sync",
     # account guard — the runner-built factory calls it before handing
     # the adapter to the engine (one engine account per process)
     "assert_account",

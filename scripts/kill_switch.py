@@ -1266,22 +1266,37 @@ def _connectivity_trigger(
 # ─── Supervisor ──────────────────────────────────────────────────────────
 
 
-def _send_tg(text: str) -> None:
+def _send_tg(text: str) -> bool:
     """Telegram alert, best-effort. Same reader contract as
     scripts/portfolio_manager.py: TG_* first, legacy TELEGRAM_* fallback.
     Kill alerts are NOT gated on REPORTING_ENABLED — a kill switch that
     stays silent about its own triggers is broken by definition.
+
+    Job 22 (2026-12-06): the send RESULT is logged and returned. The old
+    code discarded TelegramNotifier.send()'s bool, so a silent success, a
+    swallowed API failure and "never called" were indistinguishable — the
+    1/12 IC1 kill fired twice with zero telegram lines in the log while
+    TG_BOT_TOKEN/TG_CHAT_ID were present, and nobody could tell whether
+    the alert had left the building.
     """
     token = os.environ.get("TG_BOT_TOKEN") or os.environ.get("TELEGRAM_BOT_TOKEN", "")
     chat_id = os.environ.get("TG_CHAT_ID") or os.environ.get("TELEGRAM_CHAT_ID", "")
     if not token or not chat_id:
         logger.info("[KS] Telegram not configured — alert skipped:\n%s", text)
-        return
+        return False
     try:
         from metty.notify.telegram_bot import TelegramNotifier
-        TelegramNotifier(token, chat_id).send(text)
+        sent = TelegramNotifier(token, chat_id).send(text)
     except Exception as exc:
         logger.warning("[KS] Telegram send failed: %s", exc)
+        return False
+    if sent:
+        logger.info("[KS] Telegram alert SENT (%d chars)", len(text))
+    else:
+        logger.warning(
+            "[KS] Telegram send FAILED — send() returned False "
+            "(notifier-level error; the alert did NOT reach Telegram)")
+    return bool(sent)
 
 
 class KillSwitchSupervisor:
@@ -1586,6 +1601,19 @@ def main(argv: Optional[list[str]] = None) -> int:
             "[KS] once-cycle: dry_run=%s poll=%ss accounts=%s",
             config.dry_run, config.poll_seconds,
             ",".join(t.name for t in config.targets),
+        )
+        # Job 22: the alert path gets the same pre-flight treatment — a
+        # trigger on a box whose telegram is not wired can only ever log,
+        # and the runbook must see that BEFORE trusting the cycle.
+        tg_token = (os.environ.get("TG_BOT_TOKEN")
+                    or os.environ.get("TELEGRAM_BOT_TOKEN", ""))
+        tg_chat = (os.environ.get("TG_CHAT_ID")
+                   or os.environ.get("TELEGRAM_CHAT_ID", ""))
+        logger.info(
+            "[KS] alert path: telegram=%s",
+            "configured (TG_BOT_TOKEN/TG_CHAT_ID present)"
+            if tg_token and tg_chat
+            else "NOT CONFIGURED — triggers will log only",
         )
         alerts = supervisor.cycle()
         logger.info("[KS] once-cycle done: %d trigger(s) fired%s",
