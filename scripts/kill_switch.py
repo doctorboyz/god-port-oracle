@@ -27,7 +27,10 @@ of UTC day] · dd_from_peak [10.0% from high-water peak] · order_rate
 [>20 trades/hour/account] · price_dev [>1.0% vs cross-account median] ·
 connectivity [>10 min without a fresh engine equity stamp] · weekly_loss
 [0 = off; IC compose sets 20.0 = DRAWDOWN_WEEKLY_LIMIT] · consec_losses
-[0 = off; IC compose sets 3 = the engine circuit breaker].
+[0 = off; PER-ACCOUNT line (Commit B 7/12): KILL_CONSEC_LOSSES_{name}
+beats the global — the IC compose's global 5 is IC1's Job-23 demo-window
+relaxation while IC2 arms at the standard 3 via KILL_CONSEC_LOSSES_IC2;
+0 on either level = trigger disabled for that account].
 
 Group policies: DEMO/CENT = flatten + docker stop engine container + TG;
 REAL = bridge flatten ONLY + persistent block + URGENT TG — no code
@@ -74,9 +77,11 @@ file now carries a second venue:
   · Two new triggers, thresholds = the values the IC engines already use
     (in-engine lines): weekly_loss [KILL_WEEKLY_LOSS_PCT, default 0=off;
     IC compose sets 20.0 = DRAWDOWN_WEEKLY_LIMIT 0.20] and consec_losses
-    [KILL_CONSEC_LOSSES, default 0=off; IC compose sets 3 = the engine
-    circuit breaker]. Both read the engine DB (weekly baseline from the
-    first usable equity of the ISO week; loss streak from live_trades).
+    [KILL_CONSEC_LOSSES + per-account KILL_CONSEC_LOSSES_{name} (Commit B
+    7/12), default 0=off; the IC compose runs the global at 5 (IC1's
+    Job-23 demo-window relaxation) with IC2 at the standard 3 via its
+    override]. Both read the engine DB (weekly baseline from the first
+    usable equity of the ISO week; loss streak from live_trades).
   · Engine stop is venue-neutral (Docker Engine API over docker.sock) —
     the same DockerStopClient stops oracle-engine-ic1.
 """
@@ -167,6 +172,19 @@ def _parse_account_list(raw: str) -> list[str]:
     return names
 
 
+def _per_account_consec(name: str) -> Optional[int]:
+    """KILL_CONSEC_LOSSES_{name} overrides the global line for ONE account
+    (Commit B 7/12). None = no override → the global applies.
+
+    Fail-closed like every threshold: a SET-but-unparseable value (including
+    empty) refuses the boot — guessing here would silently move a money
+    protection line."""
+    raw = os.environ.get(f"KILL_CONSEC_LOSSES_{name}")
+    if raw is None:
+        return None
+    return _env_int(f"KILL_CONSEC_LOSSES_{name}", "0")
+
+
 def _env_dry_run() -> bool:
     """KILL_SWITCH_DRY_RUN: default ON (alert-only). Only an explicit 0
     arms the supervisor — unknown values fail the boot, never guess."""
@@ -191,6 +209,12 @@ class AccountTarget:
     venue: str = VENUE_MT5
     ctrader_ctid: int = 0           # ctidTraderAccountId (ctrader venue)
     ctrader_host_type: str = "demo"  # boot-validated; never re-derived later
+    # Commit B (7/12): per-account consec-losses line (None = the global).
+    # One supervisor now serves accounts with DIFFERENT lines: the global 5
+    # is IC1's Job-23 demo-window relaxation, IC2 arms at the standard 3 —
+    # without this override one account would silently inherit the other's
+    # special permission.
+    consec_losses: Optional[int] = None
 
     @property
     def stoppable(self) -> bool:
@@ -251,6 +275,7 @@ class KillConfig:
                     bridge_port=port,
                     db_path=os.environ.get(f"KILL_DB_PATH_{name}") or None,
                     engine_container=container,
+                    consec_losses=_per_account_consec(name),
                 ))
         # Job 20: the cTrader venue group. Policy is the demo one (flatten +
         # docker stop) — the boot below refuses any non-demo host_type, so a
@@ -305,6 +330,7 @@ class KillConfig:
                 venue=VENUE_CTRADER,
                 ctrader_ctid=ctid,
                 ctrader_host_type=host_type,
+                consec_losses=_per_account_consec(name),
             ))
         return cls(
             dry_run=_env_dry_run(),
@@ -1173,18 +1199,22 @@ def evaluate_triggers(
                      "equity": obs.equity},
                 )))
 
-        # ── consecutive losses (Job 20: opt-in, IC compose sets 3 = the
-        # engine circuit breaker's own limit — the supervisor backstops
-        # the same line the engine enforces on itself) ──
-        if config.consec_losses > 0 and \
+        # ── consecutive losses (Job 20: opt-in — the supervisor backstops
+        # the line the engine enforces on itself; Commit B 7/12: the line is
+        # PER-ACCOUNT — KILL_CONSEC_LOSSES_{name} beats the global, so an
+        # account never inherits another's relaxation) ──
+        consec_line = (obs.target.consec_losses
+                       if obs.target.consec_losses is not None
+                       else config.consec_losses)
+        if consec_line > 0 and \
            not state.has_trigger(name, TRIGGER_CONSEC_LOSSES):
             streak = count_consecutive_losses(
                 obs.target.db_path or "", name)
-            if streak is not None and streak >= config.consec_losses:
+            if streak is not None and streak >= consec_line:
                 fired.append((obs, Trigger(
                     TRIGGER_CONSEC_LOSSES,
                     f"{streak} consecutive losses >= "
-                    f"{config.consec_losses} (engine DB loss streak)",
+                    f"{consec_line} (engine DB loss streak)",
                     {"streak": streak},
                 )))
 

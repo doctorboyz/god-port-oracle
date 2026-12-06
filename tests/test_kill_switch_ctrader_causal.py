@@ -5,8 +5,9 @@ kill-switch covers the MT5 farm only). This file pins the new layer:
 
 1. COMPOSE CONTRACT — docker-compose.ctrader-demo.yml carries a
    `kill-switch-ic` service whose every KILL_* value is HARD-CODED
-   (never ${...}), covers IC1 only (nothing arms IC2), and its env
-   parses into the real KillConfig (ISSUE-089: no env echo — the object).
+   (never ${...}), covers BOTH armed engines IC1+IC2 (Commit B 7/12: IC2
+   left dry-run behind), and its env parses into the real KillConfig
+   (ISSUE-089: no env echo — the object).
 2. WEEKLY DD + CONSECUTIVE LOSSES — the two new triggers, at the values
    the engines already use (weekly 20% = DRAWDOWN_WEEKLY_LIMIT, 3 losses
    = the engine circuit breaker). DD exceeded → fires; below → silent;
@@ -273,30 +274,38 @@ class TestKillSwitchIcComposeContract:
         assert env["KILL_CENT_ACCOUNTS"] == ""
         assert env["KILL_REAL_ACCOUNTS"] == ""
 
-    def test_covers_ic1_only_nothing_arms_ic2(self, doc):
+    def test_covers_both_armed_engines(self, doc):
+        """Commit B (7/12, dispatch GATE): IC2 armed (DRY_RUN=0, P33 trend
+        on ctid 49633450) — the supervisor now watches BOTH engines. The
+        pre-Commit-B lock here was 'nothing arms IC2': that contract was
+        superseded by the approved deploy plan, engine flip AND supervisor
+        coverage in the same commit (never an armed engine without the
+        backstop above it)."""
         env = _ks_env(doc)
-        assert env["KILL_CTRADER_ACCOUNTS"] == "IC1"
-        # nothing per-account exists for IC2 in the supervisor...
-        assert not any("IC2" in k for k in env), \
-            "kill-switch-ic must not wire anything for IC2"
-        # ...and the IC2 ENGINE keeps its dry-run (a separate decision)
+        assert env["KILL_CTRADER_ACCOUNTS"] == "IC1,IC2"
+        # the IC2 ENGINE is armed too — hard-coded, never ${...}
         ic2_env = dict(
             e.split("=", 1) for e in
             doc["services"]["oracle-engine-ic2"]["environment"]
         )
-        assert ic2_env["DRY_RUN"] == "1"
+        assert ic2_env["DRY_RUN"] == "0"
 
     def test_thresholds_are_the_engines_own_lines(self, doc):
         """ค่าที่ใช้อยู่: daily 10 = DRAWDOWN_DAILY_LIMIT 0.10 · weekly 20
         = DRAWDOWN_WEEKLY_LIMIT 0.20 · dd 20 = DRAWDOWN_ACCOUNT_LIMIT 0.20
         · consec 5 = Job 23 (คุณหมออนุมัติ 6/12 01:40) — คลายจากเส้น
         engine 3→5 เฉพาะช่วงเก็บ demo (n=30): ที่ 3 โอกาสโดน halt ซ้ำ
-        66–85% (p_loss 0.45–0.545) · คืนเป็น 3 เมื่อปิดหน้าต่างเก็บ."""
+        66–85% (p_loss 0.45–0.545) · คืนเป็น 3 เมื่อปิดหน้าต่างเก็บ.
+        Commit B (7/12): ค่า 5 เป็นสิทธิ์ของ IC1 (ช่วงเก็บ demo) —
+        KILL_CONSEC_LOSSES_IC2=3 คือเส้นมาตรฐานของ IC2 (per-account
+        override ดู TestPerAccountConsecOverride) · ขยายเพดาน IC2 เกิน
+        มาตรฐานต้องขอคุณหมอก่อนเสมอ."""
         env = _ks_env(doc)
         assert env["KILL_DAILY_LOSS_PCT"] == "10.0"
         assert env["KILL_WEEKLY_LOSS_PCT"] == "20.0"
         assert env["KILL_DD_PCT"] == "20.0"
         assert env["KILL_CONSEC_LOSSES"] == "5"
+        assert env["KILL_CONSEC_LOSSES_IC2"] == "3"
 
     def test_no_interpolation_outside_credentials(self, doc):
         for e in doc["services"]["kill-switch-ic"]["environment"]:
@@ -315,6 +324,13 @@ class TestKillSwitchIcComposeContract:
         assert env["KILL_ENGINE_CONTAINER_IC1"] == "oracle-engine-ic1"
         assert env["CTRADER_ACCOUNT_ID_IC1"] == "49633503"
         assert env["CTRADER_HOST_TYPE_IC1"] == "demo"
+        # Commit B (7/12): IC2 — DB-only observation + engine stop + the
+        # cTrader flatten path, same wiring shape as IC1 (49633450 =
+        # account discovery; NEVER the feed account 49609239)
+        assert env["KILL_DB_PATH_IC2"] == "/ksdata/ic2/oracle_ic2.db"
+        assert env["KILL_ENGINE_CONTAINER_IC2"] == "oracle-engine-ic2"
+        assert env["CTRADER_ACCOUNT_ID_IC2"] == "49633450"
+        assert env["CTRADER_HOST_TYPE_IC2"] == "demo"
 
     def test_real_account_ctid_absent(self):
         """The REAL cTrader ctid is out of scope in every case — assembled
@@ -329,6 +345,8 @@ class TestKillSwitchIcComposeContract:
         # engine DB mount is WRITABLE (WAL -shm sidecars — VPS lesson
         # 2026-11-16: a read-only mount made every read CANTOPEN)
         assert "/opt/god-port/data/ic1:/ksdata/ic1" in vols
+        assert "/opt/god-port/data/ic2:/ksdata/ic2" in vols, \
+            "IC2 is supervised — its engine DB must be mounted the same way"
         assert not any(":ro" in v for v in vols), \
             "read-only engine DB mount breaks WAL reads (2026-11-16 lesson)"
         assert "/var/run/docker.sock:/var/run/docker.sock" in vols
@@ -353,18 +371,29 @@ class TestKillSwitchIcComposeContract:
             monkeypatch.setenv(key, "" if "${" in raw else raw)
         config = KillConfig.from_env()
         assert config.dry_run is False, "compose says ARMED — config must be"
-        assert [t.name for t in config.targets] == ["IC1"]
-        target = config.targets[0]
-        assert target.is_ctrader
-        assert target.ctrader_ctid == 49633503
-        assert target.ctrader_host_type == "demo"
-        assert target.group == ks.GROUP_DEMO
+        assert [t.name for t in config.targets] == ["IC1", "IC2"]
+        ic1, ic2 = config.targets
+        assert ic1.is_ctrader and ic2.is_ctrader
+        assert ic1.ctrader_ctid == 49633503
+        assert ic2.ctrader_ctid == 49633450, \
+            "IC2 trades account discovery's 49633450 — never the feed account"
+        assert ic1.ctrader_host_type == "demo"
+        assert ic2.ctrader_host_type == "demo"
+        assert ic1.group == ks.GROUP_DEMO and ic2.group == ks.GROUP_DEMO
         assert config.daily_loss_pct == 10.0
         assert config.weekly_loss_pct == 20.0
         assert config.dd_pct == 20.0
+        # the global 5 is IC1's Job-23 demo-window relaxation; IC2 carries
+        # its own STANDARD line (3) via the per-account override
         assert config.consec_losses == 5
-        assert target.db_path == "/ksdata/ic1/oracle_ic1.db"
-        assert target.engine_container == "oracle-engine-ic1"
+        assert ic1.consec_losses is None, \
+            "IC1 has no override — the global 5 (its own relaxation) applies"
+        assert ic2.consec_losses == 3, \
+            "IC2 arms at the standard consec line, not IC1's relaxed 5"
+        assert ic1.db_path == "/ksdata/ic1/oracle_ic1.db"
+        assert ic2.db_path == "/ksdata/ic2/oracle_ic2.db"
+        assert ic1.engine_container == "oracle-engine-ic1"
+        assert ic2.engine_container == "oracle-engine-ic2"
 
 
 # ═══ Part 2 — venue config parsing (fail-closed boot) ════════════════════
@@ -584,6 +613,119 @@ class TestConsecLossesTrigger:
         obs = ic_observation(config, equity=2200.0)
         fired = evaluate_triggers(config, state, {"IC1": obs}, KS_NOW)
         assert fired == [], "consec=0 must keep the trigger OFF"
+
+
+# ═══ Part 4b — per-account consec override (Commit B, causal) ═════════════
+
+
+class TestPerAccountConsecOverride:
+    """Commit B (7/12): ONE supervisor, TWO lines. The global
+    KILL_CONSEC_LOSSES=5 is IC1's Job-23 demo-window relaxation (REVERT
+    GATE noted in the compose); IC2 arms at the STANDARD 3. The per-account
+    KILL_CONSEC_LOSSES_{name} override is the mechanism — an armed engine
+    must sit under its own backstop line, and neither account may inherit
+    the other's special permission silently.
+
+    Causal seam: the SAME engine DB streak (3 losses) fires IC2 (line 3)
+    and stays silent for IC1 (line 5) in the SAME evaluate_triggers call.
+    """
+
+    def _config(self, monkeypatch, tmp_path, db, **env):
+        return make_ic_config(monkeypatch, tmp_path,
+                             KILL_DAILY_LOSS_PCT="99",
+                             KILL_DD_PCT="99",
+                             KILL_ORDER_RATE_PER_HOUR="9999",
+                             KILL_WEEKLY_LOSS_PCT="0",
+                             # the Job-23 global (IC1's relaxation)
+                             KILL_CONSEC_LOSSES="5",
+                             KILL_DB_PATH_IC1=db, **env)
+
+    def _trades(self, pnls):
+        base = KS_NOW - timedelta(hours=1)
+        return [(p, (base + timedelta(minutes=i)).isoformat())
+                for i, p in enumerate(pnls)]
+
+    def _obs_for(self, config, name, equity=2200.0):
+        target = next(t for t in config.targets if t.name == name)
+        return Observation(
+            target=target,
+            equity=equity,
+            equity_ts=KS_NOW.isoformat(),
+            db_peak=equity,
+            tcp_ok=False,
+            data_ok=True,
+        )
+
+    def test_override_3_fires_where_global_5_stays_silent(
+            self, monkeypatch, tmp_path):
+        """THE RED-proof case: with KILL_CONSEC_LOSSES_IC1=3 set, a 3-loss
+        streak must fire. Before Commit B this env had no reader — the
+        trigger silently used the global 5 and stayed quiet."""
+        db = seed_ic_db(tmp_path, trades=self._trades([-3.0, -4.0, -5.0]))
+        config = self._config(monkeypatch, tmp_path, db,
+                             KILL_CONSEC_LOSSES_IC1="3")
+        state = KillState(config.state_path).load()
+        obs = self._obs_for(config, "IC1")
+        fired = evaluate_triggers(config, state, {"IC1": obs}, KS_NOW)
+        assert [t.type for _, t in fired] == ["consec_losses"], \
+            "per-account 3 must beat the global 5 at a 3-loss streak"
+        assert fired[0][1].details["streak"] == 3
+        assert ">= 3" in fired[0][1].reason, \
+            "the reason must cite the account's OWN line, not the global"
+
+    def test_no_override_falls_back_to_global(self, monkeypatch, tmp_path):
+        db = seed_ic_db(tmp_path, trades=self._trades([-3.0, -4.0, -5.0]))
+        config = self._config(monkeypatch, tmp_path, db)
+        state = KillState(config.state_path).load()
+        obs = self._obs_for(config, "IC1")
+        fired = evaluate_triggers(config, state, {"IC1": obs}, KS_NOW)
+        assert fired == [], "no override → streak 3 < global 5 → silent"
+
+    def test_override_0_disables_for_that_account(self, monkeypatch,
+                                                  tmp_path):
+        db = seed_ic_db(tmp_path,
+                        trades=self._trades([-3.0] * 9))
+        config = self._config(monkeypatch, tmp_path, db,
+                             KILL_CONSEC_LOSSES_IC1="0")
+        state = KillState(config.state_path).load()
+        obs = self._obs_for(config, "IC1")
+        fired = evaluate_triggers(config, state, {"IC1": obs}, KS_NOW)
+        assert fired == [], \
+            "explicit per-account 0 = OFF for that account even under global 5"
+
+    def test_malformed_override_refuses_boot(self, monkeypatch, tmp_path):
+        with pytest.raises(ValueError, match="KILL_CONSEC_LOSSES_IC1"):
+            self._config(monkeypatch, tmp_path, str(tmp_path / "x.db"),
+                         KILL_CONSEC_LOSSES_IC1="three")
+
+    def test_two_accounts_two_lines_in_one_cycle(self, monkeypatch,
+                                                  tmp_path):
+        """The compose's real shape: global 5, IC1 inherits it, IC2
+        overrides to 3 — one cycle, each account judged on its own line."""
+        db1 = seed_ic_db(tmp_path, name="IC1",
+                         trades=self._trades([-3.0, -4.0, -5.0]))
+        db2 = seed_ic_db(tmp_path, name="IC2",
+                         trades=self._trades([-3.0, -4.0, -5.0]))
+        config = make_ic_config(
+            monkeypatch, tmp_path,
+            KILL_DAILY_LOSS_PCT="99", KILL_DD_PCT="99",
+            KILL_ORDER_RATE_PER_HOUR="9999", KILL_WEEKLY_LOSS_PCT="0",
+            KILL_CONSEC_LOSSES="5",
+            KILL_CTRADER_ACCOUNTS="IC1,IC2",
+            CTRADER_ACCOUNT_ID_IC2="49633450",
+            CTRADER_HOST_TYPE_IC2="demo",
+            KILL_DB_PATH_IC1=db1,
+            KILL_DB_PATH_IC2=db2,
+            KILL_CONSEC_LOSSES_IC2="3",
+        )
+        assert config.targets[1].consec_losses == 3
+        assert config.targets[0].consec_losses is None
+        state = KillState(config.state_path).load()
+        obs = {"IC1": self._obs_for(config, "IC1"),
+               "IC2": self._obs_for(config, "IC2")}
+        fired = evaluate_triggers(config, state, obs, KS_NOW)
+        assert [o.target.name for o, _ in fired] == ["IC2"], \
+            "the SAME 3-loss streak: IC2 (line 3) fires, IC1 (line 5) silent"
 
 
 # ═══ Part 5 — DB-only observation (the proven design, venue-carried) ═════

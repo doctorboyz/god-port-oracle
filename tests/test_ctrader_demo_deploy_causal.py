@@ -1,9 +1,16 @@
-"""Causal proof: P22 on cTrader demo deploy (oracle-engine-ic1/ic2, IC Markets).
+"""Causal proof: the cTrader demo deploy (oracle-engine-ic1/ic2, IC Markets).
 
 Wiring stage 2 (20/11): the same IC_EXPECT spec drives BOTH the compose-file
 contract and the LiveTrader runtime object, so file and process cannot drift
 apart. Everything proven from real artifacts — YAML + constructed objects +
 the real sizing call — never os.environ echo.
+
+Commit B (7/12): the two engines stopped being clones. IC1 keeps the P22
+champion (MR axis) untouched; IC2 now runs P33 — the trend-lock variant from
+farm_variants.yml (RR 2.5 / TS48 / trailing TP on, farm hour gates, farm2
+process mode TRENDING_HARD_BLOCK=0) — ARMED (DRY_RUN=0) on ctid 49633450
+under the dispatch's approved parallel plan, with the kill-switch supervisor
+covering it from the same commit (never an armed engine without a backstop).
 
 Danger points this file pins:
 
@@ -14,8 +21,9 @@ Danger points this file pins:
    accounts, so INITIAL_EQUITY_IC1=2200 is in the SAME unit the equity
    stamp compares against (P0 lesson: wrong unit = dead DD layer at boot).
 3. Sizing is the dispatch's formula: lot = equity×0.005÷(SL×100) with the
-   0.01-granularity floor — IC1 (2200) can exceed the min-lot floor
-   (SL$4 → 0.02), IC2 (500) is floored to 0.01 at every SL ≥ $1.
+   0.01-granularity floor — both engines seed $2,200 (Commit B: IC2 moved
+   off the $500 regime-hit floor), so at SL$6 raw 0.0183 floors to 0.01
+   and at SL$4 raw 0.0275 floors to 0.02.
 4. Bridge selection is the SINGLE runner point: ACCOUNT_TYPE_ICn=ctrader
    (per-account, env-wins) selects the cTrader path; anything else keeps
    MT5 — accounts A/P1 must be untouched by default.
@@ -41,38 +49,40 @@ COMPOSE = ROOT / "docker-compose.ctrader-demo.yml"
 # ── The cTrader-demo contract (single source of truth) ──────────────────
 # usd = face value the bridge reports (USD demo accounts).
 # ctid = ctidTraderAccountId on the IC Markets demo server (19/11 session).
-# Stage 2 (20/11): IC1 ARMED (DRY_RUN=0) after Hermes verified simulated
-# trades + bridge equity stamps + 3 clean cycles; IC2 stays dry-run until
-# its own verification pass (runbook in the handoff).
+# IC1: ARMED 20/11 (P22 champion mirror) — untouched by every commit since.
+# IC2: ARMED 7/12 (Commit B, dispatch GATE "go" 5/12) on P33 — seed/sizing
+# follows IC1 ($2,200 · risk 0.5%) so sizing clears the min-lot floor;
+# Hermes verifies boot + market-hours gate + cycle on the deploy itself.
 IC_EXPECT = {
     "IC1": {"usd": 2200, "ctid": "49633503", "strategy_id": "mr-bet-p22-IC1",
-            "dry_run": "0", "swing_max_spread": "50"},
-    "IC2": {"usd": 500, "ctid": "49633450", "strategy_id": "mr-bet-p22-IC2",
-            "dry_run": "1", "swing_max_spread": "30"},
+            "dry_run": "0", "swing_max_spread": "50",
+            "rr_ratio": "1.20", "time_stop_bars": "12", "mr_boll": "0.85",
+            "entry_hours": "", "blocked_hours": "",
+            "trending_hard_block": "1", "ranging_hard_block": None,
+            "market_closed_gate": None, "mr_mode": True},
+    "IC2": {"usd": 2200, "ctid": "49633450", "strategy_id": "trend-p33-IC2",
+            "dry_run": "0", "swing_max_spread": "50",
+            "rr_ratio": "2.5", "time_stop_bars": "48", "mr_boll": "0.70",
+            "entry_hours": "6,8,18,19,20", "blocked_hours": "3,4,5,9,14",
+            "trending_hard_block": "0", "ranging_hard_block": "0",
+            "market_closed_gate": "1", "mr_mode": False},
 }
 
-# Champion knob matrix — mirrors the P22 champion (oracle-engine-p1).
+# Knobs IDENTICAL on both engines (the shared chassis). Per-account values
+# (strategy, spread gate, seed) and the per-AXIS knobs (RR/TS/boll/hour
+# gates/mode flags) live in IC_EXPECT — Commit B made the axes diverge, so
+# a single shared matrix can no longer describe both engines.
 # None = per-account value (usd below).
 IC_KNOBS = {
-    "STRATEGY_ID": None,       # per-account strategy_id
     "ATR_MULTIPLIER": "2.0",
-    "RR_RATIO": "1.20",
     "MIN_CONFIDENCE": "0.55",
     "BUY_MIN_CONFIDENCE": "0.55",
-    "MR_BOLL_THRESHOLD": "0.85",
-    "TIME_STOP_BARS": "12",
     "TRAILING_TP_ENABLED": "1",
     "CIRCUIT_BREAKER_COOLDOWN_MINUTES": "1440",
     "RISK_PER_TRADE": "0.005",
     "PARTIAL_TP_ENABLED": "0",
     "TP1_RATIO": "0.5",
     "RR_SCALE_IN": "2.5",
-    "ENTRY_HOURS": "",
-    "BLOCKED_HOURS": "",
-    # Spread gate is per-account: 26/11 คุณหมอ widened IC1 30→50 (IC demo
-    # spread ~$0.40 → 663 spread_too_wide:40>30 holds while armed); IC2
-    # stays 30 until its own deploy spec says otherwise.
-    "SWING_MAX_SPREAD": None,     # per-account swing_max_spread
     "MR_COST_MULT": "3.0",
     "SL_CAP": "12.0",
     "MAX_POSITIONS": "1",
@@ -90,12 +100,13 @@ IC_KNOBS = {
     "DRAWDOWN_COOLDOWN_HOURS": "4",
 }
 
-# Global (non-suffixed) engine env the champion mirror requires.
+# Global (non-suffixed) engine env. TRENDING_HARD_BLOCK left OUT: it is
+# process-global but per-AXIS now (IC1 MR-only=1, IC2 trend=0) and comes
+# from the spec. Same for the mode pins only IC2 carries.
 IC_GLOBALS = {
     "TRADING_PHASE": "trade",
     "SCALP_ENABLED": "0",
     "M5_SCALP_ENABLED": "0",
-    "TRENDING_HARD_BLOCK": "1",
     "SESSION_CONFIDENCE_MULT_DISABLED": "1",
     "REGIME_VOLATILE_SKIP": "1",
     "H4_USE_CLOSED_BAR_ONLY": "1",
@@ -117,11 +128,16 @@ IC_CTRADER_KEYS = {
 }
 
 # Keys that MUST be hard-coded — ${VAR} here lets a stale host .env win.
+# TRENDING_HARD_BLOCK / RANGING_HARD_BLOCK / MARKET_CLOSED_GATE are mode
+# pins (per-axis, Commit B) — same hard-code rule as every other knob.
 _NO_INTERPOLATION_KEYS = set(IC_KNOBS) | {
     "DRY_RUN", "ACCOUNT_TYPE", "CTRADER_ACCOUNT_ID", "CTRADER_HOST_TYPE",
     "CTRADER_SYMBOL", "ACCOUNTS", "MT5_AUTO_LOGIN", "SEED_DEFAULT_ACCOUNTS",
     "ML_FILTER_ENABLED", "TRADE_BLOCKER_DAILY_LIMIT",
     "TRADE_BLOCKER_WEEKLY_LIMIT", "TRADE_BLOCKER_HARD_MAX_LOTS",
+    "TRENDING_HARD_BLOCK", "RANGING_HARD_BLOCK", "MARKET_CLOSED_GATE",
+    "ENTRY_HOURS", "BLOCKED_HOURS", "RR_RATIO", "MR_BOLL_THRESHOLD",
+    "TIME_STOP_BARS", "STRATEGY_ID",
 } | set(IC_GLOBALS)
 
 # Only credentials may interpolate (host .env, never in this repo).
@@ -133,7 +149,15 @@ _ENTRY_PRICE = 2700.0
 
 # cTrader wiring keys that carry the _ICn suffix (per-account); the rest of
 # IC_CTRADER_KEYS (CTRADER_SYMBOL) is shared/global in the compose.
-_SUFFIXED_CTRADER_KEYS = {"ACCOUNT_TYPE", "CTRADER_ACCOUNT_ID", "CTRADER_HOST_TYPE"}
+_SUFFIXED_CTRADER_KEYS = {"ACCOUNT_TYPE", "CTRADER_ACCOUNT_ID",
+                          "CTRADER_HOST_TYPE"}
+# Per-account ENGINE knobs (Commit B): they carry the _ICn suffix in the
+# compose but live in the spec now, not IC_KNOBS — they must still be
+# suffixed when building the expected env.
+_SUFFIXED_ENGINE_KNOBS = {"STRATEGY_ID", "SWING_MAX_SPREAD", "RR_RATIO",
+                          "MR_BOLL_THRESHOLD", "TIME_STOP_BARS",
+                          "ENTRY_HOURS", "BLOCKED_HOURS",
+                          "MARKET_CLOSED_GATE"}
 
 
 def _compose_doc():
@@ -148,18 +172,31 @@ def _expected_env(acct, spec):
     usd = str(spec["usd"])
     env = {
         **IC_GLOBALS,
+        "TRENDING_HARD_BLOCK": spec["trending_hard_block"],
         "DRY_RUN": spec["dry_run"],
         "ACCOUNTS": acct,
         **{k: (usd if v is None else v) for k, v in IC_KNOBS.items()},
         **{k: (spec["ctid"] if v is None else v)
            for k, v in IC_CTRADER_KEYS.items()},
+        # ── per-axis / per-account knobs (Commit B split the axes) ──
+        "STRATEGY_ID": spec["strategy_id"],
+        "SWING_MAX_SPREAD": spec["swing_max_spread"],
+        "RR_RATIO": spec["rr_ratio"],
+        "TIME_STOP_BARS": spec["time_stop_bars"],
+        "MR_BOLL_THRESHOLD": spec["mr_boll"],
+        "ENTRY_HOURS": spec["entry_hours"],
+        "BLOCKED_HOURS": spec["blocked_hours"],
     }
-    # Strategy id is per-account, not the usd None-slot.
-    env["STRATEGY_ID"] = spec["strategy_id"]
-    # Swing spread gate is per-account (IC1 widened to 50 on 26/11).
-    env["SWING_MAX_SPREAD"] = spec["swing_max_spread"]
+    # Mode pins only one axis carries (None = the key is absent).
+    if spec["ranging_hard_block"] is not None:
+        env["RANGING_HARD_BLOCK"] = spec["ranging_hard_block"]
+    if spec["market_closed_gate"] is not None:
+        env["MARKET_CLOSED_GATE"] = spec["market_closed_gate"]
     suffixed = {
-        f"{k}_{acct}" if k in IC_KNOBS or k in _SUFFIXED_CTRADER_KEYS else k: v
+        f"{k}_{acct}"
+        if k in IC_KNOBS or k in _SUFFIXED_CTRADER_KEYS
+        or k in _SUFFIXED_ENGINE_KNOBS
+        else k: v
         for k, v in env.items()
     }
     return suffixed
@@ -211,13 +248,64 @@ class TestComposeContract:
         real_ctid = "4959" + "6566"  # assembled: repo grep must stay clean
         assert real_ctid not in text, "real-account ctid leaked into demo compose"
 
-    def test_ranging_hard_block_absent(self, doc):
-        """P22 is MR: entries live in RANGING regimes (mirror champion)."""
-        for acct in IC_EXPECT:
-            for e in _service_env(doc, acct):
-                assert not e.startswith("RANGING_HARD_BLOCK"), (
-                    f"{acct}: RANGING_HARD_BLOCK would starve every MR entry"
-                )
+    def test_ranging_hard_block_axis_shape(self, doc):
+        """IC1 (P22 MR) keeps RANGING_HARD_BLOCK absent — entries live in
+        RANGING regimes. IC2 (P33 trend) PINS it =0 like the farm's
+        FARM_MODE_ENV: the image can carry a Real-A-era /app/.env with
+        RANGING_HARD_BLOCK=1 (load_dotenv fills unset keys at boot) — an
+        explicit 0 in the process env beats it (ISSUE-099 class)."""
+        ic1 = dict(e.split("=", 1) for e in _service_env(doc, "IC1"))
+        assert "RANGING_HARD_BLOCK" not in ic1, \
+            "IC1 (MR) must stay free to enter ranging regimes"
+        ic2 = dict(e.split("=", 1) for e in _service_env(doc, "IC2"))
+        assert ic2["RANGING_HARD_BLOCK"] == "0", \
+            "IC2 (trend) must pin RANGING_HARD_BLOCK=0 (farm parity)"
+
+    def test_market_hours_gate_wiring(self, doc):
+        """Commit B (7/12): IC2 armed → the market-hours gate (c36cede)
+        matters. Gate defaults ON for live engines (dry_run=False), but
+        compose policy is HARD-CODE the value so a stray host
+        MARKET_CLOSED_GATE=0 can never disarm an armed engine. IC1 rides
+        the default (unset) exactly as it has since c36cede — its gate is
+        proven by the deploy verification, not by an env line."""
+        ic1 = dict(e.split("=", 1) for e in _service_env(doc, "IC1"))
+        assert "MARKET_CLOSED_GATE_IC1" not in ic1, \
+            "IC1 rides the default-on gate — do not pin it mid-deploy"
+        ic2 = dict(e.split("=", 1) for e in _service_env(doc, "IC2"))
+        assert ic2["MARKET_CLOSED_GATE_IC2"] == "1", \
+            "IC2 must hard-code the gate on (never ${...}, never unset)"
+
+    def test_ic2_is_p33_line_by_line(self, doc):
+        """IC2 = P33 เป๊ะตาม farm_variants.yml — the file is the source of
+        truth (dispatch 7/12): knobs from variants.P33.env, hour gates from
+        common, process mode from groups.farm2.mode_env. Deliberate IC-era
+        deltas: spread 50 (26/11 IC1 lesson — demo spread ~40 pts), seed
+        $2,200 (follow IC1 sizing), MR_BOLL 0.70 written explicitly (the
+        farm leaves it unset = the same 0.70 default, hard-coded here per
+        compose policy so a stray host env can never win)."""
+        variants = yaml.safe_load((ROOT / "farm_variants.yml").read_text())
+        p33 = variants["variants"]["P33"]["env"]
+        common = variants["common"]
+        farm2_mode = next(
+            g["mode_env"] for g in variants["groups"] if g["name"] == "farm2")
+        ic2 = dict(e.split("=", 1) for e in _service_env(doc, "IC2"))
+        assert ic2["RR_RATIO_IC2"] == p33["RR_RATIO"]
+        assert ic2["TIME_STOP_BARS_IC2"] == p33["TIME_STOP_BARS"]
+        assert ic2["TRAILING_TP_ENABLED_IC2"] == p33["TRAILING_TP_ENABLED"]
+        assert ic2["ENTRY_HOURS_IC2"] == common["ENTRY_HOURS"]
+        assert ic2["BLOCKED_HOURS_IC2"] == common["BLOCKED_HOURS"]
+        assert ic2["ATR_MULTIPLIER_IC2"] == common["ATR_MULTIPLIER"]
+        assert ic2["RISK_PER_TRADE_IC2"] == common["RISK_PER_TRADE"]
+        assert ic2["CIRCUIT_BREAKER_COOLDOWN_MINUTES_IC2"] == \
+            common["CIRCUIT_BREAKER_COOLDOWN_MINUTES"]
+        assert ic2["TRENDING_HARD_BLOCK"] == farm2_mode["TRENDING_HARD_BLOCK"]
+        # deliberate deltas vs the farm — each one carries its why
+        assert ic2["SWING_MAX_SPREAD_IC2"] == "50", \
+            "IC demo spread ~40 pts (26/11 IC1 lesson): 30 cuts real signals"
+        assert ic2["MR_BOLL_THRESHOLD_IC2"] == "0.70", \
+            "farm P33 leaves it unset = the 0.70 live default — explicit here"
+        # NOT mirrored from the farm: the farm is brokerless paper at $100
+        # seed — IC2 is a $2,200 demo account (dispatch: seed/sizing ตามแบบ IC1)
 
     def test_one_account_per_container(self, doc):
         """The bridge factory is a process-wide seam — one engine account
@@ -258,18 +346,21 @@ class TestComposeContract:
 # ═══ Part 2 — object-level: env → LiveTrader attributes ═════════════════
 
 
-_ENV_TO_CLEAR = list(IC_GLOBALS) + ["RANGING_HARD_BLOCK", "ACCOUNTS",
-                                    "MOCK_SPREAD_POINTS"]
+_ENV_TO_CLEAR = list(IC_GLOBALS) + [
+    "TRENDING_HARD_BLOCK", "RANGING_HARD_BLOCK", "MARKET_CLOSED_GATE",
+    "ACCOUNTS", "MOCK_SPREAD_POINTS", "RR_RATIO", "MR_BOLL_THRESHOLD",
+    "TIME_STOP_BARS", "ENTRY_HOURS", "BLOCKED_HOURS", "STRATEGY_ID",
+    "SWING_MAX_SPREAD",
+]
 
 
 def _apply_env(monkeypatch, acct, spec):
     for k in _ENV_TO_CLEAR:
         monkeypatch.delenv(k, raising=False)
-    for k in list(IC_KNOBS) + list(IC_CTRADER_KEYS):
+    for k in list(IC_KNOBS) + list(IC_CTRADER_KEYS) + \
+            ["MARKET_CLOSED_GATE", "MOCK_SPREAD_POINTS"]:
         monkeypatch.delenv(f"{k}_{acct}", raising=False)
         monkeypatch.delenv(k, raising=False)
-    monkeypatch.delenv("MOCK_SPREAD_POINTS", raising=False)
-    monkeypatch.delenv(f"MOCK_SPREAD_POINTS_{acct}", raising=False)
     for key, want in _expected_env(acct, spec).items():
         monkeypatch.setenv(key, want)
 
@@ -295,7 +386,10 @@ class TestChampionKnobsOnLiveObject:
     @pytest.mark.parametrize("acct", list(IC_EXPECT))
     def test_knobs_land_on_trader(self, monkeypatch, ic_db, acct):
         import broky.signals.generator as gen_mod
-        monkeypatch.setattr(gen_mod, "TRENDING_HARD_BLOCK", True)
+        # TRENDING_HARD_BLOCK is read from the module at init — mirror the
+        # per-AXIS process mode the container would boot with.
+        monkeypatch.setattr(gen_mod, "TRENDING_HARD_BLOCK",
+                            IC_EXPECT[acct]["trending_hard_block"] == "1")
         monkeypatch.setattr(gen_mod, "RANGING_HARD_BLOCK", False)
         monkeypatch.setattr(gen_mod, "SESSION_CONFIDENCE_MULT_DISABLED", True)
         monkeypatch.setattr(gen_mod, "REGIME_VOLATILE_SKIP", True)
@@ -307,25 +401,42 @@ class TestChampionKnobsOnLiveObject:
         spec = IC_EXPECT[acct]
         assert t.strategy_id == spec["strategy_id"]
         assert t.risk.atr_multiplier == 2.0
-        assert t.risk.risk_reward_ratio == 1.20
+        assert t.risk.risk_reward_ratio == float(spec["rr_ratio"]), (
+            f"{acct}: RR {t.risk.risk_reward_ratio} != compose "
+            f"{spec['rr_ratio']} — the axis knob must land on the trader"
+        )
         assert t.risk.min_confidence == 0.55
         assert t._buy_min_confidence == 0.55
-        assert t.risk.time_stop_bars == 12
+        assert t.risk.time_stop_bars == int(spec["time_stop_bars"]), (
+            f"{acct}: TS {t.risk.time_stop_bars} != compose "
+            f"{spec['time_stop_bars']}"
+        )
         assert t.risk.trailing_tp_enabled is True
         assert t.risk.risk_per_trade == 0.005
         assert t.risk.partial_tp_enabled is False
-        assert t._mr_boll_threshold == 0.85
+        assert t._mr_boll_threshold == float(spec["mr_boll"]), (
+            f"{acct}: MR boll {t._mr_boll_threshold} != compose "
+            f"{spec['mr_boll']}"
+        )
         assert t._max_spread_points == int(spec["swing_max_spread"]), (
             f"{acct}: swing spread gate {t._max_spread_points} != "
             f"{spec['swing_max_spread']} (compose knob must land on the trader)"
         )
-        assert t._mr_mode is True
+        assert t._mr_mode is spec["mr_mode"], (
+            f"{acct}: mr_mode {t._mr_mode} != axis mode "
+            f"{spec['mr_mode']} — TRENDING_HARD_BLOCK drift"
+        )
         assert t._ml_enabled is False
         assert t.learning_mode is False
         assert t.max_positions == 1
         assert t._max_positions_cap == 1
         assert t._equity_per_position == float(spec["usd"])
         assert t.symbol == "XAUUSD", "cTrader serves the bare symbol name"
+        # market-hours gate: IC2 pins it on explicitly (armed engine);
+        # IC1 rides the default (dry_run in this test → off)
+        assert t._market_gate_enabled is (
+            spec["market_closed_gate"] == "1"
+        ), f"{acct}: market gate state wrong for this axis"
 
     @pytest.mark.parametrize("acct", list(IC_EXPECT))
     def test_dd_baseline_usd_on_object(self, monkeypatch, ic_db, acct):
@@ -390,24 +501,30 @@ class TestUsdSizingMath:
                                              _ENTRY_PRICE - 12.0)
         assert lots == 0.01
 
-    def test_ic1_tight_sl_discriminates_from_ic2(self):
-        """SL$4: IC1 raw 0.0275 → 0.02 (ABOVE the floor) while IC2 stays
-        at 0.01 — the case that proves IC1 is not just riding the floor."""
-        ic1 = _sizing().risk_per_trade_size(2200.0, 0.005, _ENTRY_PRICE,
-                                             _ENTRY_PRICE - 4.0)
-        ic2 = _sizing().risk_per_trade_size(500.0, 0.005, _ENTRY_PRICE,
-                                             _ENTRY_PRICE - 4.0)
-        assert ic1 == 0.02, f"IC1 tight-SL lots {ic1} — expected 0.02"
-        assert ic2 == 0.01, f"IC2 tight-SL lots {ic2} — expected floored 0.01"
+    def test_ic2_seed_matches_ic1_sizing(self):
+        """Commit B (7/12): IC2 seeds $2,200 like IC1 (dispatch: seed/sizing
+        ตามแบบ IC1) — the old $500 spec left every trade riding the min-lot
+        floor (~1.2%/trade at SL$6, an off-spec risk). Same equity + same
+        risk → same lots on both engines."""
+        for sl in (6.0, 4.0):
+            ic1 = _sizing().risk_per_trade_size(2200.0, 0.005, _ENTRY_PRICE,
+                                                _ENTRY_PRICE - sl)
+            ic2 = _sizing().risk_per_trade_size(
+                float(IC_EXPECT["IC2"]["usd"]), 0.005, _ENTRY_PRICE,
+                _ENTRY_PRICE - sl)
+            assert ic1 == ic2, (
+                f"SL${sl}: IC2 lots {ic2} != IC1 {ic1} — seed/risk drift"
+            )
+        assert ic2 == 0.02, "at SL$4 the seed must clear the 0.01 floor"
 
-    @pytest.mark.parametrize("sl", [6.0, 12.0, 4.0, 3.0])
-    def test_ic2_floored_every_case(self, sl):
-        """IC2 ($500): risk budget $2.5 — raw lots under 0.01 at every SL
-        the champion's cap allows → always the 0.01 floor (~1.2%/trade at
-        SL$6, documented in the handoff)."""
-        lots = _sizing().risk_per_trade_size(500.0, 0.005, _ENTRY_PRICE,
+    @pytest.mark.parametrize("sl,want", [(6.0, 0.01), (12.0, 0.01),
+                                         (4.0, 0.02), (3.0, 0.03)])
+    def test_ic2_formula_with_floor_every_case(self, sl, want):
+        """IC2 ($2,200 · 0.5%): lot = 11/(SL×100) with the 0.01-granularity
+        floor + min clamp — the exact dispatch formula at the new seed."""
+        lots = _sizing().risk_per_trade_size(2200.0, 0.005, _ENTRY_PRICE,
                                              _ENTRY_PRICE - sl)
-        assert lots == 0.01
+        assert lots == want, f"SL${sl}: {lots} != {want}"
 
     def test_engine_calculate_lots_matches_formula(self, monkeypatch, ic_db):
         """The REAL method the loop calls must agree with the formula +
