@@ -1,6 +1,6 @@
 # cTrader demo engines (IC Markets) — wiring stage 2 (20/11) + Commit B (7/12).
 #
-# Two engines, two axes (Commit B: the clones diverged):
+# Three engines, two axes (Commit B + the 7/12 dispatch's third engine):
 #
 #   IC1 — ctid 49633503, $2,200 — the P22 champion mirror (MR axis),
 #         ARMED 20/11. Untouched by Commit B.
@@ -14,6 +14,15 @@
 #         order). TRAILING_BROKER_SL_SYNC stays OFF for IC2 — that feature
 #         is IC1's post-verification upgrade; IC2 earns it after its own
 #         verification pass (f537db2 note preserved).
+#   IC3 — ctid 49838322 (login 10145897), $2,200 — P21, the SECOND MR
+#         engine of the approved parallel plan (dispatch 7/12: P20+TS24,
+#         NO trailing — corr 0.47 to the champion). Seed $2,200 uniform
+#         with IC1 (the 3-way comparison must share sizing). Two pins IC1
+#         predates: RANGING_HARD_BLOCK=0 (FARM_MODE_ENV — MR trades ARE
+#         ranging trades, ISSUE-099) and MARKET_CLOSED_GATE_IC3=1. START
+#         GATE (dispatch item 3): the account's real balance must read
+#         2,200 before this container starts — Hermes starts it after
+#         the human sets the balance.
 #
 # Baselines are USD FACE VALUE (the bridge reports USD on these accounts —
 # P0 lesson: a wrong-unit baseline kills the DD line at boot).
@@ -35,7 +44,7 @@
 #   process-wide seam — the runner guards mismatches by name, but the
 #   deployment shape keeps one engine per process by construction.
 # - kill-switch-ic (Job 20, 28/11 · Commit B 7/12): the cTrader-era
-#   supervisor over the ARMED engines — BOTH IC1 and IC2 (an armed engine
+#   supervisor over the ARMED engines — IC1, IC2 AND IC3 (an armed engine
 #   never runs without the backstop above it; engine flip and supervisor
 #   coverage shipped in the same commit). KILL_* values are HARD-CODED =
 #   the engine's own lines (daily 10% / weekly 20% / dd 20%); observation
@@ -45,8 +54,9 @@
 #   supervisor is the INDEPENDENT backstop above it.
 #   Consec lines DIFFER per account (Commit B): the global 5 is IC1's
 #   Job-23 demo-window relaxation (REVERT GATE at the line), while IC2
-#   arms at the STANDARD 3 via KILL_CONSEC_LOSSES_IC2 — widening IC2
-#   beyond the standard line requires the human's written approval.
+#   and IC3 arm at the STANDARD 3 via KILL_CONSEC_LOSSES_{IC2,IC3} —
+#   widening either beyond the standard line requires the human's
+#   written approval.
 
 services:
   oracle-engine-ic1:
@@ -254,6 +264,115 @@ services:
       - /opt/god-port/data/ic2:/app/data
     restart: unless-stopped
 
+  oracle-engine-ic3:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: oracle-engine-ic3
+    environment:
+      - TRADING_PHASE=trade
+      # ARMED (dispatch 7/12, approved parallel plan "go" 5/12): demo money,
+      # real orders on ctid 49838322. START GATE (dispatch item 3): deploy
+      # may build + create this container, but it does NOT start until the
+      # account's real balance reads 2,200 (the human must Set Balance
+      # first) — Hermes starts it after that.
+      - DRY_RUN=0
+      - ACCOUNTS=IC3
+      - DB_PATH=/app/data/oracle_ic3.db
+      # ISSUE-092: heartbeat-age healthcheck — max age 3× the 300s cycle
+      - HEARTBEAT_MAX_AGE_SECONDS=900
+      - COLLECT_INTERVAL=300
+      - TRADE_INTERVAL=300
+      - SCALP_ENABLED=0
+      - M5_SCALP_ENABLED=0
+      # ── P21 is a farm1 (MR axis) variant: the process mode is
+      #    FARM_MODE_ENV (scripts/paper_farm_apply.py) — MR-only generator
+      #    (TRENDING_HARD_BLOCK=1) + RANGING_HARD_BLOCK=0 PINNED (MR trades
+      #    ARE ranging trades; the image can carry a Real-A-era /app/.env
+      #    with =1 — an explicit 0 in the process env beats it, ISSUE-099.
+      #    IC1 predates the pin and stays untouched.) ──
+      - TRENDING_HARD_BLOCK=1
+      - RANGING_HARD_BLOCK=0
+      - SESSION_CONFIDENCE_MULT_DISABLED=1
+      - REGIME_VOLATILE_SKIP=1
+      - H4_USE_CLOSED_BAR_ONLY=1
+      - ML_FILTER_ENABLED=0
+      - LEARNING_MODE=0
+      # Market-hours gate (c36cede): default is ON for live engines, but
+      # an ARMED engine hard-codes the pin — a stray host
+      # MARKET_CLOSED_GATE=0 must never disarm it (compose policy: nothing
+      # but credentials interpolates). Calendar feed auto-resolves to
+      # "ic" from ACCOUNT_TYPE_IC3=ctrader.
+      - MARKET_CLOSED_GATE_IC3=1
+      # ── cTrader bridge selection ──
+      - ACCOUNT_TYPE_IC3=ctrader
+      - CTRADER_ACCOUNT_ID_IC3=49838322
+      - CTRADER_HOST_TYPE_IC3=demo
+      - CTRADER_SYMBOL=XAUUSD
+      - CTRADER_CLIENT_ID=${CTRADER_CLIENT_ID:-}
+      - CTRADER_CLIENT_SECRET=${CTRADER_CLIENT_SECRET:-}
+      - CTRADER_ACCESS_TOKEN=${CTRADER_ACCESS_TOKEN:-}
+      - MT5_AUTO_LOGIN=0
+      - SEED_DEFAULT_ACCOUNTS=0
+      # ── P21 knobs (farm_variants.yml variants.P21 + common — the file is
+      #    the source of truth; pinned line-by-line by
+      #    test_ic3_is_p21_line_by_line) ──
+      - STRATEGY_ID_IC3=mr-bet-p21-IC3
+      - ATR_MULTIPLIER_IC3=2.0
+      - RR_RATIO_IC3=1.20
+      - MIN_CONFIDENCE_IC3=0.55
+      - BUY_MIN_CONFIDENCE_IC3=0.55
+      # 0.85 = variants.P21.env MR_BOLL_THRESHOLD
+      - MR_BOLL_THRESHOLD_IC3=0.85
+      # P21 = P20+TS24 with NO trailing: the farm leaves
+      # TRAILING_TP_ENABLED at the common 0 — written explicitly here so
+      # a stray host env can never shift it (the one knob P21 ≠ P22)
+      - TRAILING_TP_ENABLED_IC3=0
+      - TIME_STOP_BARS_IC3=24
+      # NOTE: TRAILING_BROKER_SL_SYNC_IC3 intentionally ABSENT — trailing
+      # bar-close is IC1's post-verification upgrade; IC3 earns it after
+      # its own verification pass, a separate decision
+      - CIRCUIT_BREAKER_COOLDOWN_MINUTES_IC3=1440
+      - RISK_PER_TRADE_IC3=0.005
+      - PARTIAL_TP_ENABLED_IC3=0
+      - TP1_RATIO_IC3=0.5
+      - RR_SCALE_IN_IC3=2.5
+      # Hour gates open (P21: ENTRY/BLOCKED empty — full occupancy)
+      - ENTRY_HOURS_IC3=
+      - BLOCKED_HOURS_IC3=
+      # 26/11 IC1 lesson: IC demo spread ~$0.40 (40 pts) — a 30 gate cut
+      # 663 real signals (spread_too_wide:40>30); 50 lets them through
+      # (demo is wider than live = conservative cost for go-live)
+      - SWING_MAX_SPREAD_IC3=50
+      - MR_COST_MULT_IC3=3.0
+      - SL_CAP_IC3=12.0
+      # ── position limits ──
+      - MAX_POSITIONS_IC3=1
+      - MAX_POSITIONS_CAP_IC3=1
+      - MIN_POSITIONS_IC3=1
+      # ── USD face-value baselines (dispatch: seed $2,200 uniform with IC1
+      #    — 0.5% risk clears the min-lot floor in the 3-way comparison) ──
+      - EQUITY_PER_POSITION_IC3=2200
+      - INITIAL_BALANCE_IC3=2200
+      - INITIAL_EQUITY_IC3=2200
+      - LEVERAGE_IC3=1000
+      - SIGNAL_GROUP_IC3=portfolio
+      - MT5_SYMBOL_IC3=XAUUSD
+      - DRAWDOWN_DAILY_LIMIT_IC3=0.10
+      - DRAWDOWN_WEEKLY_LIMIT_IC3=0.20
+      - DRAWDOWN_ACCOUNT_LIMIT_IC3=0.20
+      - DRAWDOWN_COOLDOWN_HOURS_IC3=4
+      - TRADE_BLOCKER_DAILY_LIMIT=10
+      - TRADE_BLOCKER_WEEKLY_LIMIT=30
+      - TRADE_BLOCKER_HARD_MAX_LOTS=0.05
+      - TG_BOT_TOKEN=${TG_BOT_TOKEN:-}
+      - TG_CHAT_ID=${TG_CHAT_ID:-}
+      - DAILY_SUMMARY_DISABLED=1
+      - BRIDGE_STATUS_DISABLED=1
+    volumes:
+      - /opt/god-port/data/ic3:/app/data
+    restart: unless-stopped
+
   # Job 20 (28/11): the cTrader-era kill switch — an INDEPENDENT supervisor
   # above the engines (FIA layer), same role as docker-compose.vps.yml's
   # kill-switch but venue-correct: no MT5 bridge anywhere.
@@ -290,9 +409,10 @@ services:
       # ISSUE-092: heartbeat-age healthcheck — 3 × the 30s poll
       - HEARTBEAT_PATH=/ks/state/heartbeat.json
       - HEARTBEAT_MAX_AGE_SECONDS=90
-      # BOTH armed engines (Commit B 7/12): IC1 (P22 MR) + IC2 (P33 trend)
-      # — an armed engine never runs without the backstop above it.
-      - KILL_CTRADER_ACCOUNTS=IC1,IC2
+      # EVERY armed engine (Commit B 7/12 + dispatch 7/12): IC1 (P22 MR)
+      # + IC2 (P33 trend) + IC3 (P21 MR) — an armed engine never runs
+      # without the backstop above it.
+      - KILL_CTRADER_ACCOUNTS=IC1,IC2,IC3
       # MT5-era groups are EMPTY here (defaults would add phantom MT5
       # accounts B,C,D,P1-P3,A with no DB wiring — their connectivity
       # triggers would fire after 10 min and spam TG).
@@ -329,6 +449,16 @@ services:
       # does NOT transfer: widening IC2 beyond the standard line requires
       # the human's written approval (noted in the Commit B handoff).
       - KILL_CONSEC_LOSSES_IC2=3
+      # IC3 (dispatch 7/12): the STANDARD 3 line too — coverage and the
+      # engine's armed flip move together; widening requires the human's
+      # written approval, same rule as IC2.
+      - KILL_CONSEC_LOSSES_IC3=3
+      # IC3 per-account wiring — same shape: DB-only observation, the
+      # engine's own container, account discovery's ctid, demo host.
+      - KILL_DB_PATH_IC3=/ksdata/ic3/oracle_ic3.db
+      - KILL_ENGINE_CONTAINER_IC3=oracle-engine-ic3
+      - CTRADER_ACCOUNT_ID_IC3=49838322
+      - CTRADER_HOST_TYPE_IC3=demo
       # Credentials from host .env ONLY — never in this repo
       - CTRADER_CLIENT_ID=${CTRADER_CLIENT_ID:-}
       - CTRADER_CLIENT_SECRET=${CTRADER_CLIENT_SECRET:-}
@@ -344,6 +474,7 @@ services:
       # layer (mode=ro).
       - /opt/god-port/data/ic1:/ksdata/ic1
       - /opt/god-port/data/ic2:/ksdata/ic2
+      - /opt/god-port/data/ic3:/ksdata/ic3
       # docker stop for the engine container — same stdlib stop-only client
       # as the VPS supervisor (no docker CLI in the image, no start path).
       - /var/run/docker.sock:/var/run/docker.sock

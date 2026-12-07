@@ -470,6 +470,16 @@ class TestComposeContract:
             "separate decision after its own verification pass"
         )
 
+    def test_ic3_does_not_carry_the_flag(self, ic_doc):
+        """Dispatch 7/12: IC3 (P21) wires the same policy as IC2 — trailing
+        bar-close broker sync is earned per-engine after its own
+        verification pass, never inherited at wiring time."""
+        env = _svc_env(ic_doc, "oracle-engine-ic3")
+        assert "TRAILING_BROKER_SL_SYNC_IC3" not in env, (
+            "IC3 stays on engine-only trailing — arming it is a separate "
+            "decision after its own verification pass"
+        )
+
     def test_paper_farm_compose_untouched(self):
         text = COMPOSE_FARM.read_text()
         assert "TRAILING_BROKER_SL_SYNC" not in text, (

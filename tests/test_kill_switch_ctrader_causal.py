@@ -274,21 +274,26 @@ class TestKillSwitchIcComposeContract:
         assert env["KILL_CENT_ACCOUNTS"] == ""
         assert env["KILL_REAL_ACCOUNTS"] == ""
 
-    def test_covers_both_armed_engines(self, doc):
+    def test_covers_every_armed_engine(self, doc):
         """Commit B (7/12, dispatch GATE): IC2 armed (DRY_RUN=0, P33 trend
         on ctid 49633450) — the supervisor now watches BOTH engines. The
         pre-Commit-B lock here was 'nothing arms IC2': that contract was
         superseded by the approved deploy plan, engine flip AND supervisor
         coverage in the same commit (never an armed engine without the
-        backstop above it)."""
+        backstop above it). Dispatch 7/12: IC3 (P21 MR on ctid 49838322)
+        joins the same rule — coverage list and engine flip move together."""
         env = _ks_env(doc)
-        assert env["KILL_CTRADER_ACCOUNTS"] == "IC1,IC2"
-        # the IC2 ENGINE is armed too — hard-coded, never ${...}
-        ic2_env = dict(
-            e.split("=", 1) for e in
-            doc["services"]["oracle-engine-ic2"]["environment"]
-        )
-        assert ic2_env["DRY_RUN"] == "0"
+        assert env["KILL_CTRADER_ACCOUNTS"] == "IC1,IC2,IC3"
+        # the armed ENGINES are armed too — hard-coded, never ${...}
+        for acct in ("ic2", "ic3"):
+            engine_env = dict(
+                e.split("=", 1) for e in
+                doc["services"][f"oracle-engine-{acct}"]["environment"]
+            )
+            assert engine_env["DRY_RUN"] == "0", (
+                f"{acct}: armed engine under the supervisor must stay "
+                "hard-coded DRY_RUN=0"
+            )
 
     def test_thresholds_are_the_engines_own_lines(self, doc):
         """ค่าที่ใช้อยู่: daily 10 = DRAWDOWN_DAILY_LIMIT 0.10 · weekly 20
@@ -306,6 +311,9 @@ class TestKillSwitchIcComposeContract:
         assert env["KILL_DD_PCT"] == "20.0"
         assert env["KILL_CONSEC_LOSSES"] == "5"
         assert env["KILL_CONSEC_LOSSES_IC2"] == "3"
+        # IC3 (dispatch 7/12): the STANDARD 3 line, same as IC2 — widening
+        # beyond it requires the human's written approval
+        assert env["KILL_CONSEC_LOSSES_IC3"] == "3"
 
     def test_no_interpolation_outside_credentials(self, doc):
         for e in doc["services"]["kill-switch-ic"]["environment"]:
@@ -331,6 +339,12 @@ class TestKillSwitchIcComposeContract:
         assert env["KILL_ENGINE_CONTAINER_IC2"] == "oracle-engine-ic2"
         assert env["CTRADER_ACCOUNT_ID_IC2"] == "49633450"
         assert env["CTRADER_HOST_TYPE_IC2"] == "demo"
+        # IC3 (dispatch 7/12): same wiring shape — DB-only observation, the
+        # engine's own container, account discovery's ctid, demo host
+        assert env["KILL_DB_PATH_IC3"] == "/ksdata/ic3/oracle_ic3.db"
+        assert env["KILL_ENGINE_CONTAINER_IC3"] == "oracle-engine-ic3"
+        assert env["CTRADER_ACCOUNT_ID_IC3"] == "49838322"
+        assert env["CTRADER_HOST_TYPE_IC3"] == "demo"
 
     def test_real_account_ctid_absent(self):
         """The REAL cTrader ctid is out of scope in every case — assembled
@@ -347,6 +361,8 @@ class TestKillSwitchIcComposeContract:
         assert "/opt/god-port/data/ic1:/ksdata/ic1" in vols
         assert "/opt/god-port/data/ic2:/ksdata/ic2" in vols, \
             "IC2 is supervised — its engine DB must be mounted the same way"
+        assert "/opt/god-port/data/ic3:/ksdata/ic3" in vols, \
+            "IC3 is supervised — its engine DB must be mounted the same way"
         assert not any(":ro" in v for v in vols), \
             "read-only engine DB mount breaks WAL reads (2026-11-16 lesson)"
         assert "/var/run/docker.sock:/var/run/docker.sock" in vols
@@ -354,8 +370,10 @@ class TestKillSwitchIcComposeContract:
 
     def test_service_set_is_additive_only(self, doc):
         assert set(doc["services"]) == {
-            "oracle-engine-ic1", "oracle-engine-ic2", "kill-switch-ic",
-        }, "this job adds ONE service — engine services must be untouched"
+            "oracle-engine-ic1", "oracle-engine-ic2", "oracle-engine-ic3",
+            "kill-switch-ic",
+        }, ("the service set is the 3-engine parallel plan + the "
+            "supervisor — anything else is out of scope")
 
     def test_compose_env_parses_into_the_real_config(self, monkeypatch):
         """ISSUE-089: env set ≠ env used — build the config from the
@@ -371,27 +389,34 @@ class TestKillSwitchIcComposeContract:
             monkeypatch.setenv(key, "" if "${" in raw else raw)
         config = KillConfig.from_env()
         assert config.dry_run is False, "compose says ARMED — config must be"
-        assert [t.name for t in config.targets] == ["IC1", "IC2"]
-        ic1, ic2 = config.targets
-        assert ic1.is_ctrader and ic2.is_ctrader
+        assert [t.name for t in config.targets] == ["IC1", "IC2", "IC3"]
+        ic1, ic2, ic3 = config.targets
+        assert ic1.is_ctrader and ic2.is_ctrader and ic3.is_ctrader
         assert ic1.ctrader_ctid == 49633503
         assert ic2.ctrader_ctid == 49633450, \
             "IC2 trades account discovery's 49633450 — never the feed account"
+        assert ic3.ctrader_ctid == 49838322, \
+            "IC3 trades the dispatch's 49838322 (login 10145897)"
         assert ic1.ctrader_host_type == "demo"
         assert ic2.ctrader_host_type == "demo"
+        assert ic3.ctrader_host_type == "demo"
         assert ic1.group == ks.GROUP_DEMO and ic2.group == ks.GROUP_DEMO
+        assert ic3.group == ks.GROUP_DEMO
         assert config.daily_loss_pct == 10.0
         assert config.weekly_loss_pct == 20.0
         assert config.dd_pct == 20.0
-        # the global 5 is IC1's Job-23 demo-window relaxation; IC2 carries
-        # its own STANDARD line (3) via the per-account override
+        # the global 5 is IC1's Job-23 demo-window relaxation; IC2 and IC3
+        # carry their own STANDARD line (3) via the per-account override
         assert config.consec_losses == 5
         assert ic1.consec_losses is None, \
             "IC1 has no override — the global 5 (its own relaxation) applies"
         assert ic2.consec_losses == 3, \
             "IC2 arms at the standard consec line, not IC1's relaxed 5"
+        assert ic3.consec_losses == 3, \
+            "IC3 arms at the standard consec line (dispatch: เกณฑ์มาตรฐาน)"
         assert ic1.db_path == "/ksdata/ic1/oracle_ic1.db"
         assert ic2.db_path == "/ksdata/ic2/oracle_ic2.db"
+        assert ic3.db_path == "/ksdata/ic3/oracle_ic3.db"
         assert ic1.engine_container == "oracle-engine-ic1"
         assert ic2.engine_container == "oracle-engine-ic2"
 
