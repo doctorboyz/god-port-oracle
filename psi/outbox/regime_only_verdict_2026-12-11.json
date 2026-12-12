@@ -1,0 +1,205 @@
+{
+ "verdict": {
+  "eras_positive": "6/10",
+  "eras_beat_random": "7/10",
+  "time_in_market_ok": false,
+  "chop_ok": false,
+  "pass_all": false
+ },
+ "eras": [
+  {
+   "era": "2003-2007.9 early-bull",
+   "n": 487,
+   "wr": 31.4,
+   "e_gross": 0.599,
+   "cost_p": 0.176,
+   "e_net": 0.423,
+   "pf": 1.24,
+   "total": 206.2,
+   "e_random": -0.081,
+   "beat_random": true,
+   "tim": 72.2,
+   "buyhold": {
+    "ret_pct": 134.2,
+    "maxdd_pct": -25.5
+   },
+   "maxdd_pct": -200.0,
+   "chop": false
+  },
+  {
+   "era": "2008-2011.8 parabolic",
+   "n": 397,
+   "wr": 29.7,
+   "e_gross": 0.885,
+   "cost_p": 0.386,
+   "e_net": 0.499,
+   "pf": 1.1,
+   "total": 197.9,
+   "e_random": 0.014,
+   "beat_random": true,
+   "tim": 72.0,
+   "buyhold": {
+    "ret_pct": 129.0,
+    "maxdd_pct": -33.6
+   },
+   "maxdd_pct": -200.0,
+   "chop": false
+  },
+  {
+   "era": "2011.8-2015 bear",
+   "n": 370,
+   "wr": 25.7,
+   "e_gross": 0.649,
+   "cost_p": 0.515,
+   "e_net": 0.134,
+   "pf": 1.02,
+   "total": 49.4,
+   "e_random": -0.048,
+   "beat_random": true,
+   "tim": 70.9,
+   "buyhold": {
+    "ret_pct": -29.8,
+    "maxdd_pct": -41.0
+   },
+   "maxdd_pct": -200.0,
+   "chop": false
+  },
+  {
+   "era": "2015-2018.5 base CHOP-A",
+   "n": 366,
+   "wr": 28.7,
+   "e_gross": 0.539,
+   "cost_p": 0.433,
+   "e_net": 0.105,
+   "pf": 1.03,
+   "total": 38.6,
+   "e_random": -0.929,
+   "beat_random": true,
+   "tim": 71.0,
+   "buyhold": {
+    "ret_pct": -2.3,
+    "maxdd_pct": -18.5
+   },
+   "maxdd_pct": -200.0,
+   "chop": true,
+   "bh_pts": -29.3,
+   "chop_ok": true
+  },
+  {
+   "era": "2018.5-2020.3 bull",
+   "n": 222,
+   "wr": 18.9,
+   "e_gross": -0.671,
+   "cost_p": 0.476,
+   "e_net": -1.147,
+   "pf": 0.71,
+   "total": -254.7,
+   "e_random": -0.341,
+   "beat_random": false,
+   "tim": 67.9,
+   "buyhold": {
+    "ret_pct": 24.4,
+    "maxdd_pct": -11.5
+   },
+   "maxdd_pct": -200.0,
+   "chop": false
+  },
+  {
+   "era": "2020.3-2022.9 range CHOP-B",
+   "n": 333,
+   "wr": 23.7,
+   "e_gross": -0.582,
+   "cost_p": 0.632,
+   "e_net": -1.214,
+   "pf": 0.81,
+   "total": -404.3,
+   "e_random": 0.327,
+   "beat_random": false,
+   "tim": 69.2,
+   "buyhold": {
+    "ret_pct": 4.8,
+    "maxdd_pct": -22.0
+   },
+   "maxdd_pct": -200.0,
+   "chop": true,
+   "bh_pts": 74.4,
+   "chop_ok": false
+  },
+  {
+   "era": "2022.9-2024.5 bull",
+   "n": 186,
+   "wr": 27.4,
+   "e_gross": 0.244,
+   "cost_p": 0.708,
+   "e_net": -0.464,
+   "pf": 0.93,
+   "total": -86.3,
+   "e_random": 0.607,
+   "beat_random": false,
+   "tim": 70.4,
+   "buyhold": {
+    "ret_pct": 42.4,
+    "maxdd_pct": -12.2
+   },
+   "maxdd_pct": -200.0,
+   "chop": false
+  },
+  {
+   "era": "2024.5-2025.3 strong-bull",
+   "n": 80,
+   "wr": 28.7,
+   "e_gross": 2.891,
+   "cost_p": 0.929,
+   "e_net": 1.962,
+   "pf": 1.21,
+   "total": 157.0,
+   "e_random": -1.119,
+   "beat_random": true,
+   "tim": 70.9,
+   "buyhold": {
+    "ret_pct": 34.2,
+    "maxdd_pct": -9.0
+   },
+   "maxdd_pct": -200.0,
+   "chop": false
+  },
+  {
+   "era": "2025.3-2026.0 parabolic",
+   "n": 82,
+   "wr": 29.3,
+   "e_gross": 9.207,
+   "cost_p": 1.262,
+   "e_net": 7.944,
+   "pf": 1.67,
+   "total": 651.4,
+   "e_random": -9.118,
+   "beat_random": true,
+   "tim": 67.9,
+   "buyhold": {
+    "ret_pct": 38.4,
+    "maxdd_pct": -11.1
+   },
+   "maxdd_pct": -200.0,
+   "chop": false
+  },
+  {
+   "era": "2026 current",
+   "n": 101,
+   "wr": 28.7,
+   "e_gross": 0.351,
+   "cost_p": 1.571,
+   "e_net": -1.219,
+   "pf": 0.96,
+   "total": -123.2,
+   "e_random": -7.357,
+   "beat_random": true,
+   "tim": 67.6,
+   "buyhold": {
+    "ret_pct": -13.5,
+    "maxdd_pct": -33.4
+   },
+   "maxdd_pct": -200.0,
+   "chop": false
+  }
+ ]
+}
