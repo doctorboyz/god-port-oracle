@@ -1,0 +1,76 @@
+{
+ "spec": {
+  "tp": 2.0,
+  "sl": 1.0,
+  "exit": "h4flip",
+  "pattern": "0000"
+ },
+ "splits": {
+  "train 2003-2021": {
+   "n": 13449,
+   "wr": 49.9,
+   "e": 1.001,
+   "total": 13468.0,
+   "maxdd_pts": -119.9,
+   "worst_streak": 11,
+   "final_equity": 13468.0
+  },
+  "val 2022-24.5": {
+   "n": 1774,
+   "wr": 51.8,
+   "e": 1.58,
+   "total": 2802.3,
+   "maxdd_pts": -47.9,
+   "worst_streak": 11,
+   "final_equity": 2802.3
+  },
+  "hold 24.5-26": {
+   "n": 1761,
+   "wr": 52.7,
+   "e": 6.28,
+   "total": 11058.4,
+   "maxdd_pts": -417.8,
+   "worst_streak": 7,
+   "final_equity": 11058.4
+  },
+  "full 23.5y": {
+   "n": 16976,
+   "wr": 50.4,
+   "e": 1.61,
+   "total": 27323.7,
+   "maxdd_pts": -417.8,
+   "worst_streak": 11,
+   "final_equity": 27323.7
+  }
+ },
+ "capital_table": [
+  {
+   "lot": 0.01,
+   "maxDD_usd": 418.0,
+   "cap10%": 4178.0,
+   "cap20%": 2089.0,
+   "cap30%": 1393.0
+  },
+  {
+   "lot": 0.02,
+   "maxDD_usd": 836.0,
+   "cap10%": 8356.0,
+   "cap20%": 4178.0,
+   "cap30%": 2785.0
+  },
+  {
+   "lot": 0.05,
+   "maxDD_usd": 2089.0,
+   "cap10%": 20890.0,
+   "cap20%": 10445.0,
+   "cap30%": 6963.0
+  },
+  {
+   "lot": 0.1,
+   "maxDD_usd": 4178.0,
+   "cap10%": 41780.0,
+   "cap20%": 20890.0,
+   "cap30%": 13927.0
+  }
+ ]
+}
