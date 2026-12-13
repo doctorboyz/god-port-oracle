@@ -61,7 +61,7 @@ from broky.research import dukascopy as _dk  # noqa: E402
 
 # EURUSD price envelope per year (the default table is gold-only).
 _dk.ERA_PRICE_SANITY = {
-    2003: (1.02, 1.20), 2004: (1.13, 1.36), 2005: (1.16, 1.36),
+    2004: (1.13, 1.36), 2005: (1.16, 1.36),
     2006: (1.14, 1.34), 2007: (1.30, 1.50), 2008: (1.24, 1.60),
     2009: (1.24, 1.52), 2010: (1.19, 1.51), 2011: (1.21, 1.49),
     2012: (1.20, 1.35), 2013: (1.20, 1.38), 2014: (1.20, 1.40),
@@ -70,6 +70,8 @@ _dk.ERA_PRICE_SANITY = {
     2021: (1.13, 1.23), 2022: (0.95, 1.15), 2023: (1.05, 1.13),
     2024: (1.03, 1.13), 2025: (1.02, 1.16), 2026: (1.02, 1.18),
 }
+# EURUSD bi5 raw prices use 1e-5 scaling (gold uses 1e-3).
+_dk.PRICE_SCALE = 100000.0
 
 SYMBOL = "EURUSD"
 OUT_DIR = _ROOT / "data" / "research" / "dukascopy_eurusd"
