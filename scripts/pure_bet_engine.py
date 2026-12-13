@@ -105,7 +105,8 @@ def h4_state(bridge) -> int:
 
 async def cycle(bridge, c) -> None:
     info = await bridge.get_account_info()
-    init = float(c.execute("SELECT v FROM state WHERE k='init_balance'").fetchone() or (0,))[0] or info.balance
+    row = c.execute("SELECT v FROM state WHERE k='init_balance'").fetchone()
+    init = float(row[0]) if row and row[0] else info.balance
     c.execute("INSERT OR REPLACE INTO state VALUES ('init_balance', ?)", (str(init),))
     c.commit()
 
@@ -138,7 +139,8 @@ async def cycle(bridge, c) -> None:
     if not pos and row:
         # broker closed it (SL/TP): record with balance-based pnl
         now_bal = info.balance
-        entry_bal = float(c.execute("SELECT v FROM state WHERE k='entry_balance'").fetchone() or (0,))[0]
+        erow = c.execute("SELECT v FROM state WHERE k='entry_balance'").fetchone()
+        entry_bal = float(erow[0]) if erow and erow[0] else 0.0
         pnl = (now_bal - entry_bal) if entry_bal else 0.0
         close_trade(c, "broker", pnl)
         log(f"closed by broker (SL/TP) pnl~{pnl:+.2f}")
@@ -180,7 +182,8 @@ async def main() -> None:
     c = db()
     while True:
         try:
-            if not bridge.is_connected() if hasattr(bridge, "is_connected") else True:
+            healthy = await bridge.health_check()
+            if not healthy:
                 ok = await bridge.connect()
                 if not ok:
                     log("connect fail — retry in 60s")
