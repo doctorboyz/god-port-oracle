@@ -1,6 +1,6 @@
 """CTraderBridge — cTrader Open API adapter with MT5Bridge surface parity.
 
-Same public surface as metty/bridge/client.py::MT5Bridge (connect /
+Same public surface as a broker bridge (connect /
 disconnect / get_account_info / get_positions / get_candles / send_order /
 close_position / health_check, plus close_position_with_fill) so the engine
 can swap brokers without touching core code. Contract enforced by
@@ -29,7 +29,7 @@ from typing import Any, Optional
 
 import pandas as pd
 
-from metty.core.models import AccountInfo, OrderResult  # read-only import
+from ctrader.models import AccountInfo, OrderResult
 
 from . import messages as msg
 from .config import CTraderConfig
@@ -1118,7 +1118,7 @@ class CTraderBridge:
 
         Same dict contract as MT5Bridge.get_deal_history (the engine's
         reconciliation reads these keys — see _reconcile_external_close
-        and metty.core.db._match_closing_deal): ticket, order, position_id,
+        matching closing deals: ticket, order, position_id,
         time (epoch SECONDS), type (0=BUY / 1=SELL deal), volume (lots),
         price, profit, symbol, comment.
 
