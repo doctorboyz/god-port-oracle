@@ -1,21 +1,13 @@
 #!/usr/bin/env python3
-"""PURE BET PATTERN SEARCH — zero theory, zero indicator meaning.
+"""PURE BET PATTERN SEARCH v1.
 
-Search space (built from scratch, nothing reused):
-  pattern  : last-4-bar direction code (16 codes) — pure price path shape
-  polarity : BUY / SELL
-  geometry : TP/SL in units of rolling 1-day vol (5 grids)
-  cond     : none / h4 close>ema20 / h4 close<ema20 (pure binary fact)
-Execution (broker-exact): trigger on CLOSED bar -> enter NEXT bar open.
-Exit: explicit TP/SL levels, pessimistic same-bar (SL first), time-stop 3 days.
-Cost 0.035% of entry per trade.
-
-Splits (luck control, math not theory):
-  TRAIN 2003-2021  ->  search
-  VAL   2022-2024.5 ->  survivors only
-  HOLD  2024.5-2026  ->  FINAL, one pass, reported as-is
-
-Winner = val E>0 AND val WR > BE+2pp AND holdout n>=200 AND holdout E>0.
+Search space: 4-bar direction code (16) x cond (none/h4up/h4down) x polarity
+(BUY/SELL) x TP/SL grid (5, in 1-day-vol units) = 480 candidates.
+Execution: trigger on closed bar -> enter next bar open; explicit TP/SL levels
+(SL-first same bar, SL-gap fills at open); time-stop 3 days; cost 0.035%.
+Splits: TRAIN 2003-2021 · VAL 2022-2024.5 · HOLD 2024.5-2026 (one pass).
+Survivor = train E>0 & WR>BE+2pp (n>=1500) -> val E>0 & WR>BE+2pp (n>=300)
+-> holdout n>=200 & E>0.
 """
 import json
 import sys
