@@ -1,0 +1,177 @@
+{
+ "verdict": {
+  "version": "V2 strength-gate K=1.0 (pre-registered)",
+  "eras_positive": "6/10",
+  "eras_beat_random": "7/10",
+  "time_in_market_ok": true,
+  "chop_ok": false,
+  "pass_all": false,
+  "rule": "V2 fails -> T1 direction closes permanently (no V3)"
+ },
+ "eras": [
+  {
+   "era": "2003-2007.9 early-bull",
+   "n": 331,
+   "wr": 33.8,
+   "e_net": 0.261,
+   "pf": 1.12,
+   "total": 86.4,
+   "e_random": -0.403,
+   "beat_random": true,
+   "tim": 58.4,
+   "buyhold": {
+    "ret_pct": 134.2,
+    "maxdd_pct": -25.5
+   },
+   "chop": false
+  },
+  {
+   "era": "2008-2011.8 parabolic",
+   "n": 268,
+   "wr": 32.1,
+   "e_net": -0.619,
+   "pf": 0.91,
+   "total": -165.8,
+   "e_random": -1.418,
+   "beat_random": true,
+   "tim": 57.6,
+   "buyhold": {
+    "ret_pct": 129.0,
+    "maxdd_pct": -33.6
+   },
+   "chop": false
+  },
+  {
+   "era": "2011.8-2015 bear",
+   "n": 232,
+   "wr": 28.4,
+   "e_net": 0.69,
+   "pf": 1.1,
+   "total": 160.0,
+   "e_random": -1.175,
+   "beat_random": true,
+   "tim": 53.2,
+   "buyhold": {
+    "ret_pct": -29.8,
+    "maxdd_pct": -41.0
+   },
+   "chop": false
+  },
+  {
+   "era": "2015-2018.5 base CHOP-A",
+   "n": 244,
+   "wr": 32.0,
+   "e_net": 0.025,
+   "pf": 1.01,
+   "total": 6.0,
+   "e_random": -0.406,
+   "beat_random": true,
+   "tim": 54.7,
+   "buyhold": {
+    "ret_pct": -2.3,
+    "maxdd_pct": -18.5
+   },
+   "chop": true,
+   "bh_pts": -29.3,
+   "chop_ok": true
+  },
+  {
+   "era": "2018.5-2020.3 bull",
+   "n": 134,
+   "wr": 23.9,
+   "e_net": -1.14,
+   "pf": 0.76,
+   "total": -152.7,
+   "e_random": -0.925,
+   "beat_random": false,
+   "tim": 49.8,
+   "buyhold": {
+    "ret_pct": 24.4,
+    "maxdd_pct": -11.5
+   },
+   "chop": false
+  },
+  {
+   "era": "2020.3-2022.9 range CHOP-B",
+   "n": 187,
+   "wr": 29.9,
+   "e_net": -1.304,
+   "pf": 0.84,
+   "total": -243.8,
+   "e_random": -0.662,
+   "beat_random": false,
+   "tim": 49.5,
+   "buyhold": {
+    "ret_pct": 4.8,
+    "maxdd_pct": -22.0
+   },
+   "chop": true,
+   "bh_pts": 74.4,
+   "chop_ok": false
+  },
+  {
+   "era": "2022.9-2024.5 bull",
+   "n": 115,
+   "wr": 27.0,
+   "e_net": -0.411,
+   "pf": 0.95,
+   "total": -47.3,
+   "e_random": 3.056,
+   "beat_random": false,
+   "tim": 55.4,
+   "buyhold": {
+    "ret_pct": 42.4,
+    "maxdd_pct": -12.2
+   },
+   "chop": false
+  },
+  {
+   "era": "2024.5-2025.3 strong-bull",
+   "n": 57,
+   "wr": 29.8,
+   "e_net": 1.367,
+   "pf": 1.13,
+   "total": 77.9,
+   "e_random": -1.278,
+   "beat_random": true,
+   "tim": 55.9,
+   "buyhold": {
+    "ret_pct": 34.2,
+    "maxdd_pct": -9.0
+   },
+   "chop": false
+  },
+  {
+   "era": "2025.3-2026.0 parabolic",
+   "n": 43,
+   "wr": 34.9,
+   "e_net": 14.345,
+   "pf": 1.95,
+   "total": 616.9,
+   "e_random": -6.41,
+   "beat_random": true,
+   "tim": 53.6,
+   "buyhold": {
+    "ret_pct": 38.4,
+    "maxdd_pct": -11.1
+   },
+   "chop": false
+  },
+  {
+   "era": "2026 current",
+   "n": 56,
+   "wr": 30.4,
+   "e_net": 3.291,
+   "pf": 1.09,
+   "total": 184.3,
+   "e_random": 1.822,
+   "beat_random": true,
+   "tim": 50.5,
+   "buyhold": {
+    "ret_pct": -13.5,
+    "maxdd_pct": -33.4
+   },
+   "chop": false
+  }
+ ]
+}
