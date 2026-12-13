@@ -29,7 +29,8 @@ from ctrader.config import CTraderConfig  # noqa: E402
 
 SYMBOL = "XAUUSD"
 LOT = float(os.environ.get("LOT", "0.01"))
-TP_K, SL_K = 2.0, 1.0
+TP_K = float(os.environ.get("TP_K", "2.0"))
+SL_K = float(os.environ.get("SL_K", "1.0"))
 H4_EMA = 20
 VOL_BARS = 288
 MAX_SPREAD = 0.60
