@@ -26,10 +26,10 @@ import numpy as np
 import pandas as pd
 
 BASE = Path(__file__).resolve().parents[2]
-OUT_JSON = BASE / "psi/outbox/pure_bet_cross_v2_2026-12-13.json"
 
 ASSET = sys.argv[1] if len(sys.argv) > 1 else "XAUUSD"
-M5_DIR = BASE / "data/research/dukascopy" / ("m5" if ASSET == "XAUUSD" else "m5_eurusd")
+M5_DIR = (BASE / "data/research/dukascopy/m5") if ASSET == "XAUUSD" else (BASE / "data/research/dukascopy_eurusd/m5")
+OUT_JSON = BASE / f"psi/outbox/pure_bet_cross_v2_{ASSET.lower()}_2026-12-13.json"
 
 COST_PCT = 0.00035
 TIME_STOP_BARS = 864

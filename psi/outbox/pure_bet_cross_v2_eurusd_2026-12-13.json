@@ -1,0 +1,400 @@
+{
+ "asset": "EURUSD",
+ "tested": 8640,
+ "survivors": 14,
+ "winners": 1,
+ "all_survivors": [
+  {
+   "cond": "h4up",
+   "entry": "0010",
+   "dir": "BUY",
+   "tp": 2.0,
+   "sl": 1.0,
+   "be": 33.3,
+   "exit": "h4flip",
+   "train": {
+    "n": 10533,
+    "wr": 49.6,
+    "e": 0.001,
+    "total": 6.1
+   },
+   "val": {
+    "n": 1175,
+    "wr": 50.2,
+    "e": 0.001,
+    "total": 0.6
+   },
+   "holdout": {
+    "n": 916,
+    "wr": 48.7,
+    "e": 0.0,
+    "total": 0.4
+   },
+   "winner": false
+  },
+  {
+   "cond": "h4up",
+   "entry": "0110",
+   "dir": "BUY",
+   "tp": 2.0,
+   "sl": 1.0,
+   "be": 33.3,
+   "exit": "h4flip",
+   "train": {
+    "n": 8251,
+    "wr": 49.1,
+    "e": 0.001,
+    "total": 4.7
+   },
+   "val": {
+    "n": 897,
+    "wr": 53.4,
+    "e": 0.001,
+    "total": 0.5
+   },
+   "holdout": {
+    "n": 682,
+    "wr": 45.0,
+    "e": 0.0,
+    "total": 0.1
+   },
+   "winner": false
+  },
+  {
+   "cond": "h4up",
+   "entry": "1010",
+   "dir": "BUY",
+   "tp": 2.0,
+   "sl": 1.0,
+   "be": 33.3,
+   "exit": "h4flip",
+   "train": {
+    "n": 4128,
+    "wr": 49.5,
+    "e": 0.001,
+    "total": 2.4
+   },
+   "val": {
+    "n": 489,
+    "wr": 52.8,
+    "e": 0.001,
+    "total": 0.3
+   },
+   "holdout": {
+    "n": 358,
+    "wr": 44.4,
+    "e": -0.0,
+    "total": -0.0
+   },
+   "winner": false
+  },
+  {
+   "cond": "h4down",
+   "entry": "0001",
+   "dir": "SELL",
+   "tp": 1.0,
+   "sl": 2.0,
+   "be": 66.7,
+   "exit": "h4flip",
+   "train": {
+    "n": 32382,
+    "wr": 74.9,
+    "e": 0.001,
+    "total": 22.9
+   },
+   "val": {
+    "n": 4147,
+    "wr": 77.8,
+    "e": 0.001,
+    "total": 2.5
+   },
+   "holdout": {
+    "n": 3046,
+    "wr": 78.4,
+    "e": 0.0,
+    "total": 1.0
+   },
+   "winner": false
+  },
+  {
+   "cond": "h4down",
+   "entry": "0001",
+   "dir": "SELL",
+   "tp": 2.0,
+   "sl": 1.0,
+   "be": 33.3,
+   "exit": "h4flip",
+   "train": {
+    "n": 32382,
+    "wr": 49.1,
+    "e": 0.001,
+    "total": 20.0
+   },
+   "val": {
+    "n": 4147,
+    "wr": 51.8,
+    "e": 0.001,
+    "total": 2.4
+   },
+   "holdout": {
+    "n": 3046,
+    "wr": 52.4,
+    "e": 0.0,
+    "total": 1.0
+   },
+   "winner": false
+  },
+  {
+   "cond": "h4down",
+   "entry": "0011",
+   "dir": "SELL",
+   "tp": 1.0,
+   "sl": 2.0,
+   "be": 66.7,
+   "exit": "h4flip",
+   "train": {
+    "n": 29066,
+    "wr": 73.3,
+    "e": 0.001,
+    "total": 19.9
+   },
+   "val": {
+    "n": 3525,
+    "wr": 74.9,
+    "e": 0.001,
+    "total": 1.8
+   },
+   "holdout": {
+    "n": 2596,
+    "wr": 75.7,
+    "e": 0.0,
+    "total": 0.7
+   },
+   "winner": false
+  },
+  {
+   "cond": "h4down",
+   "entry": "0101",
+   "dir": "SELL",
+   "tp": 1.0,
+   "sl": 2.0,
+   "be": 66.7,
+   "exit": "h4flip",
+   "train": {
+    "n": 4205,
+    "wr": 75.6,
+    "e": 0.001,
+    "total": 3.1
+   },
+   "val": {
+    "n": 508,
+    "wr": 78.7,
+    "e": 0.001,
+    "total": 0.3
+   },
+   "holdout": {
+    "n": 341,
+    "wr": 78.6,
+    "e": 0.0,
+    "total": 0.1
+   },
+   "winner": false
+  },
+  {
+   "cond": "h4down",
+   "entry": "0101",
+   "dir": "SELL",
+   "tp": 2.0,
+   "sl": 1.0,
+   "be": 33.3,
+   "exit": "h4flip",
+   "train": {
+    "n": 4205,
+    "wr": 49.8,
+    "e": 0.001,
+    "total": 2.9
+   },
+   "val": {
+    "n": 508,
+    "wr": 51.4,
+    "e": 0.001,
+    "total": 0.3
+   },
+   "holdout": {
+    "n": 341,
+    "wr": 54.8,
+    "e": 0.0,
+    "total": 0.2
+   },
+   "winner": false
+  },
+  {
+   "cond": "h4down",
+   "entry": "0111",
+   "dir": "SELL",
+   "tp": 1.0,
+   "sl": 2.0,
+   "be": 66.7,
+   "exit": "h4flip",
+   "train": {
+    "n": 30797,
+    "wr": 72.7,
+    "e": 0.001,
+    "total": 20.4
+   },
+   "val": {
+    "n": 3784,
+    "wr": 73.9,
+    "e": 0.001,
+    "total": 1.9
+   },
+   "holdout": {
+    "n": 2856,
+    "wr": 75.4,
+    "e": 0.0,
+    "total": 0.8
+   },
+   "winner": false
+  },
+  {
+   "cond": "h4down",
+   "entry": "0111",
+   "dir": "SELL",
+   "tp": 2.0,
+   "sl": 1.0,
+   "be": 33.3,
+   "exit": "h4flip",
+   "train": {
+    "n": 30797,
+    "wr": 47.1,
+    "e": 0.001,
+    "total": 16.9
+   },
+   "val": {
+    "n": 3784,
+    "wr": 48.7,
+    "e": 0.001,
+    "total": 1.9
+   },
+   "holdout": {
+    "n": 2856,
+    "wr": 49.6,
+    "e": 0.0,
+    "total": 0.7
+   },
+   "winner": false
+  },
+  {
+   "cond": "h4down",
+   "entry": "1001",
+   "dir": "SELL",
+   "tp": 1.0,
+   "sl": 2.0,
+   "be": 66.7,
+   "exit": "h4flip",
+   "train": {
+    "n": 8425,
+    "wr": 75.0,
+    "e": 0.001,
+    "total": 7.0
+   },
+   "val": {
+    "n": 887,
+    "wr": 77.6,
+    "e": 0.001,
+    "total": 0.6
+   },
+   "holdout": {
+    "n": 640,
+    "wr": 78.9,
+    "e": 0.0,
+    "total": 0.3
+   },
+   "winner": false
+  },
+  {
+   "cond": "h4down",
+   "entry": "1001",
+   "dir": "SELL",
+   "tp": 2.0,
+   "sl": 1.0,
+   "be": 33.3,
+   "exit": "h4flip",
+   "train": {
+    "n": 8425,
+    "wr": 49.9,
+    "e": 0.001,
+    "total": 6.8
+   },
+   "val": {
+    "n": 887,
+    "wr": 52.6,
+    "e": 0.001,
+    "total": 0.7
+   },
+   "holdout": {
+    "n": 640,
+    "wr": 56.1,
+    "e": 0.001,
+    "total": 0.3
+   },
+   "winner": true
+  },
+  {
+   "cond": "h4down",
+   "entry": "1101",
+   "dir": "SELL",
+   "tp": 1.0,
+   "sl": 2.0,
+   "be": 66.7,
+   "exit": "h4flip",
+   "train": {
+    "n": 10304,
+    "wr": 74.9,
+    "e": 0.001,
+    "total": 7.9
+   },
+   "val": {
+    "n": 1268,
+    "wr": 76.8,
+    "e": 0.001,
+    "total": 0.7
+   },
+   "holdout": {
+    "n": 954,
+    "wr": 77.5,
+    "e": 0.0,
+    "total": 0.3
+   },
+   "winner": false
+  },
+  {
+   "cond": "h4down",
+   "entry": "1101",
+   "dir": "SELL",
+   "tp": 2.0,
+   "sl": 1.0,
+   "be": 33.3,
+   "exit": "h4flip",
+   "train": {
+    "n": 10304,
+    "wr": 49.5,
+    "e": 0.001,
+    "total": 7.2
+   },
+   "val": {
+    "n": 1268,
+    "wr": 52.4,
+    "e": 0.001,
+    "total": 0.8
+   },
+   "holdout": {
+    "n": 954,
+    "wr": 52.8,
+    "e": 0.0,
+    "total": 0.3
+   },
+   "winner": false
+  }
+ ]
+}
