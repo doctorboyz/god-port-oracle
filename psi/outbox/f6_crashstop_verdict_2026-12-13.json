@@ -1,0 +1,26 @@
+{
+ "family": "F6 crash-protected drift (3xATR chandelier from close-peak, re-enter above EMA20)",
+ "full": {
+  "f6": {
+   "total": 2452.2,
+   "maxdd": -1496.7
+  },
+  "bh": {
+   "total": 3398.7,
+   "maxdd": -1772.9
+  }
+ },
+ "turnovers": 299,
+ "in_market_pct": 76.4,
+ "era_2026": {
+  "f6": {
+   "total": -302.7,
+   "maxdd": -1496.7
+  },
+  "bh": {
+   "total": -578.9,
+   "maxdd": -1772.9
+  }
+ },
+ "pass": false
+}

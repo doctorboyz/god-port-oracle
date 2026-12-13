@@ -59,7 +59,7 @@ from broky.research.dukascopy import (  # noqa: E402
 )
 
 SYMBOL = "EURUSD"
-OUT_DIR = _ROOT / "data" / "research" / "dukascopy"
+OUT_DIR = _ROOT / "data" / "research" / "dukascopy_eurusd"
 M5_DIR = OUT_DIR / "m5"
 KEEP_DIR = OUT_DIR / "bi5_keep"
 PROGRESS_FILE = OUT_DIR / "progress.json"
