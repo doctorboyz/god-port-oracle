@@ -253,7 +253,7 @@ def append_day_bars(year: int, rows: list[tuple]) -> bool:
     if not rows:
         return True
     M5_DIR.mkdir(parents=True, exist_ok=True)
-    path = M5_DIR / f"XAUUSD_M5_{year}.csv"
+    path = M5_DIR / f"{SYMBOL}_M5_{year}.csv"
     this_day = rows[0][0].replace("T", " ")[:10]
     if path.exists():
         with path.open("rb") as fh:
