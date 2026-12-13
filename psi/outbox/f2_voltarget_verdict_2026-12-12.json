@@ -1,0 +1,173 @@
+{
+ "verdict": {
+  "family": "F2 vol-targeted drift (TARGET 1%/day, vol20 prev-day, cap 1x)",
+  "full": {
+   "bh": {
+    "total": 3398.7,
+    "maxdd": -1772.9,
+    "calmar": 1.92
+   },
+   "vt": {
+    "total": 3404.9,
+    "maxdd": -1446.5,
+    "calmar": 2.35
+   }
+  },
+  "pass_full": false,
+  "eras_dd_reduced": "9/10",
+  "pass_eras": true,
+  "verdict": "FAIL"
+ },
+ "eras": [
+  {
+   "era": "2003-2007.9 early-bull",
+   "vt": {
+    "total": 387.8,
+    "maxdd": -127.1,
+    "calmar": 3.05
+   },
+   "bh": {
+    "total": 455.9,
+    "maxdd": -161.9,
+    "calmar": 2.82
+   },
+   "dd_reduced": true,
+   "ret_ratio": 0.85
+  },
+  {
+   "era": "2008-2011.8 parabolic",
+   "vt": {
+    "total": 955.3,
+    "maxdd": -239.6,
+    "calmar": 3.99
+   },
+   "bh": {
+    "total": 1029.9,
+    "maxdd": -302.6,
+    "calmar": 3.4
+   },
+   "dd_reduced": true,
+   "ret_ratio": 0.93
+  },
+  {
+   "era": "2011.8-2015 bear",
+   "vt": {
+    "total": -478.9,
+    "maxdd": -677.0,
+    "calmar": -0.71
+   },
+   "bh": {
+    "total": -543.8,
+    "maxdd": -757.3,
+    "calmar": -0.72
+   },
+   "dd_reduced": true,
+   "ret_ratio": 0.88
+  },
+  {
+   "era": "2015-2018.5 base CHOP-A",
+   "vt": {
+    "total": -40.4,
+    "maxdd": -237.0,
+    "calmar": -0.17
+   },
+   "bh": {
+    "total": -30.9,
+    "maxdd": -241.8,
+    "calmar": -0.13
+   },
+   "dd_reduced": true,
+   "ret_ratio": 1.31
+  },
+  {
+   "era": "2018.5-2020.3 bull",
+   "vt": {
+    "total": 337.3,
+    "maxdd": -109.9,
+    "calmar": 3.07
+   },
+   "bh": {
+    "total": 304.9,
+    "maxdd": -170.7,
+    "calmar": 1.79
+   },
+   "dd_reduced": true,
+   "ret_ratio": 1.11
+  },
+  {
+   "era": "2020.3-2022.9 range CHOP-B",
+   "vt": {
+    "total": 6.3,
+    "maxdd": -428.4,
+    "calmar": 0.01
+   },
+   "bh": {
+    "total": 74.8,
+    "maxdd": -442.2,
+    "calmar": 0.17
+   },
+   "dd_reduced": true,
+   "ret_ratio": 0.08
+  },
+  {
+   "era": "2022.9-2024.5 bull",
+   "vt": {
+    "total": 664.1,
+    "maxdd": -230.7,
+    "calmar": 2.88
+   },
+   "bh": {
+    "total": 692.5,
+    "maxdd": -230.7,
+    "calmar": 3.0
+   },
+   "dd_reduced": false,
+   "ret_ratio": 0.96
+  },
+  {
+   "era": "2024.5-2025.3 strong-bull",
+   "vt": {
+    "total": 795.3,
+    "maxdd": -216.2,
+    "calmar": 3.68
+   },
+   "bh": {
+    "total": 795.6,
+    "maxdd": -222.2,
+    "calmar": 3.58
+   },
+   "dd_reduced": true,
+   "ret_ratio": 1.0
+  },
+  {
+   "era": "2025.3-2026.0 parabolic",
+   "vt": {
+    "total": 1155.6,
+    "maxdd": -303.3,
+    "calmar": 3.81
+   },
+   "bh": {
+    "total": 1198.6,
+    "maxdd": -431.2,
+    "calmar": 2.78
+   },
+   "dd_reduced": true,
+   "ret_ratio": 0.96
+  },
+  {
+   "era": "2026 current",
+   "vt": {
+    "total": -377.6,
+    "maxdd": -1446.5,
+    "calmar": -0.26
+   },
+   "bh": {
+    "total": -578.9,
+    "maxdd": -1772.9,
+    "calmar": -0.33
+   },
+   "dd_reduced": true,
+   "ret_ratio": 0.65
+  }
+ ]
+}
