@@ -95,11 +95,12 @@ def compute(bars: pd.DataFrame):
     return vol, pattern0, c[-1]
 
 
-def h4_state(bridge) -> int:
-    h4 = bridge.get_candles_sync(SYMBOL, "H4", 40) if hasattr(bridge, "get_candles_sync") else None
-    if h4 is None or len(h4) < H4_EMA + 1:
+async def h4_state(bridge) -> int:
+    h4 = await bridge.get_candles(SYMBOL, "H4", 40)
+    if h4 is None or len(h4) < H4_EMA + 2:
         return 0
-    closes = h4["close"].to_numpy()
+    # drop the newest bar (possibly still forming) -> previous COMPLETED bucket only
+    closes = h4["close"].to_numpy()[:-1]
     ema = pd.Series(closes).ewm(span=H4_EMA, adjust=False).mean().to_numpy()
     return 1 if closes[-1] > ema[-1] else (-1 if closes[-1] < ema[-1] else 0)
 
@@ -117,7 +118,7 @@ async def cycle(bridge, c) -> None:
     vol, pattern0, last_close = compute(bars)
     if vol is None or vol <= 0:
         return
-    st = h4_state(bridge)
+    st = await h4_state(bridge)
 
     pos = await bridge.get_positions(SYMBOL)
     row = current_open(c)
