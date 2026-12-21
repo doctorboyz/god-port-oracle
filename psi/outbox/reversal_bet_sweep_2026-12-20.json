@@ -1,0 +1,3080 @@
+{
+ "per_year": {
+  "2004": {
+   "tested": 264,
+   "significant": 1,
+   "best3": [
+    {
+     "signal": "RSI>65",
+     "dir": "SELL",
+     "tp": 1.0,
+     "sl": 2.0,
+     "n": 1601,
+     "wr": 74.1,
+     "e": 0.031,
+     "p": 0.0
+    }
+   ]
+  },
+  "2005": {
+   "tested": 256,
+   "significant": 0,
+   "best3": []
+  },
+  "2006": {
+   "tested": 256,
+   "significant": 2,
+   "best3": [
+    {
+     "signal": "RSI>75",
+     "dir": "SELL",
+     "tp": 0.75,
+     "sl": 0.75,
+     "n": 555,
+     "wr": 55.0,
+     "e": 0.131,
+     "p": 0.00978
+    },
+    {
+     "signal": "RSI>75",
+     "dir": "SELL",
+     "tp": 0.5,
+     "sl": 1.0,
+     "n": 555,
+     "wr": 71.5,
+     "e": 0.086,
+     "p": 0.00752
+    }
+   ]
+  },
+  "2007": {
+   "tested": 272,
+   "significant": 2,
+   "best3": [
+    {
+     "signal": "RSI<30",
+     "dir": "BUY",
+     "tp": 1.0,
+     "sl": 2.0,
+     "n": 1784,
+     "wr": 68.8,
+     "e": 0.105,
+     "p": 0.02607
+    },
+    {
+     "signal": "RSI<30",
+     "dir": "BUY",
+     "tp": 1.5,
+     "sl": 1.5,
+     "n": 1784,
+     "wr": 52.7,
+     "e": 0.046,
+     "p": 0.01016
+    }
+   ]
+  },
+  "2008": {
+   "tested": 272,
+   "significant": 27,
+   "best3": [
+    {
+     "signal": "6down",
+     "dir": "BUY",
+     "tp": 0.75,
+     "sl": 0.75,
+     "n": 983,
+     "wr": 56.9,
+     "e": 0.382,
+     "p": 1e-05
+    },
+    {
+     "signal": "StochK>85",
+     "dir": "SELL",
+     "tp": 1.5,
+     "sl": 1.5,
+     "n": 10605,
+     "wr": 51.2,
+     "e": 0.341,
+     "p": 0.00823
+    },
+    {
+     "signal": "6down",
+     "dir": "BUY",
+     "tp": 1.0,
+     "sl": 1.0,
+     "n": 983,
+     "wr": 54.3,
+     "e": 0.251,
+     "p": 0.00335
+    }
+   ]
+  },
+  "2009": {
+   "tested": 272,
+   "significant": 66,
+   "best3": [
+    {
+     "signal": "StochK<15",
+     "dir": "BUY",
+     "tp": 1.0,
+     "sl": 2.0,
+     "n": 6924,
+     "wr": 70.2,
+     "e": 0.49,
+     "p": 0.0
+    },
+    {
+     "signal": "StochK<15",
+     "dir": "BUY",
+     "tp": 1.5,
+     "sl": 1.5,
+     "n": 6924,
+     "wr": 55.8,
+     "e": 0.412,
+     "p": 0.0
+    },
+    {
+     "signal": "StochK<20",
+     "dir": "BUY",
+     "tp": 1.0,
+     "sl": 2.0,
+     "n": 10939,
+     "wr": 69.5,
+     "e": 0.399,
+     "p": 0.0
+    }
+   ]
+  },
+  "2010": {
+   "tested": 272,
+   "significant": 82,
+   "best3": [
+    {
+     "signal": "StochK<15",
+     "dir": "BUY",
+     "tp": 1.0,
+     "sl": 2.0,
+     "n": 5979,
+     "wr": 73.0,
+     "e": 0.885,
+     "p": 0.0
+    },
+    {
+     "signal": "StochK<20",
+     "dir": "BUY",
+     "tp": 1.0,
+     "sl": 2.0,
+     "n": 9861,
+     "wr": 72.8,
+     "e": 0.786,
+     "p": 0.0
+    },
+    {
+     "signal": "RSI<35",
+     "dir": "BUY",
+     "tp": 1.0,
+     "sl": 2.0,
+     "n": 6021,
+     "wr": 72.1,
+     "e": 0.772,
+     "p": 0.0
+    }
+   ]
+  },
+  "2011": {
+   "tested": 272,
+   "significant": 55,
+   "best3": [
+    {
+     "signal": "RSI<25",
+     "dir": "BUY",
+     "tp": 2.0,
+     "sl": 1.0,
+     "n": 1028,
+     "wr": 36.1,
+     "e": 0.721,
+     "p": 0.03042
+    },
+    {
+     "signal": "RSI>75",
+     "dir": "SELL",
+     "tp": 2.0,
+     "sl": 1.0,
+     "n": 1223,
+     "wr": 36.0,
+     "e": 0.696,
+     "p": 0.02492
+    },
+    {
+     "signal": "RSI>75",
+     "dir": "SELL",
+     "tp": 0.5,
+     "sl": 0.5,
+     "n": 1223,
+     "wr": 58.5,
+     "e": 0.439,
+     "p": 0.0
+    }
+   ]
+  },
+  "2012": {
+   "tested": 272,
+   "significant": 18,
+   "best3": [
+    {
+     "signal": "RSI<25",
+     "dir": "BUY",
+     "tp": 2.0,
+     "sl": 1.0,
+     "n": 1030,
+     "wr": 38.0,
+     "e": 0.455,
+     "p": 0.00081
+    },
+    {
+     "signal": "RSI<25",
+     "dir": "BUY",
+     "tp": 1.0,
+     "sl": 1.0,
+     "n": 1030,
+     "wr": 54.2,
+     "e": 0.39,
+     "p": 0.00368
+    },
+    {
+     "signal": "RSI<25",
+     "dir": "BUY",
+     "tp": 0.5,
+     "sl": 1.0,
+     "n": 1030,
+     "wr": 73.5,
+     "e": 0.322,
+     "p": 0.0
+    }
+   ]
+  },
+  "2013": {
+   "tested": 272,
+   "significant": 20,
+   "best3": [
+    {
+     "signal": "shooting",
+     "dir": "SELL",
+     "tp": 2.0,
+     "sl": 1.0,
+     "n": 657,
+     "wr": 42.9,
+     "e": 0.528,
+     "p": 0.0
+    },
+    {
+     "signal": "RSI>70",
+     "dir": "SELL",
+     "tp": 1.0,
+     "sl": 2.0,
+     "n": 2853,
+     "wr": 68.3,
+     "e": 0.36,
+     "p": 0.03386
+    },
+    {
+     "signal": "shooting",
+     "dir": "SELL",
+     "tp": 1.0,
+     "sl": 1.0,
+     "n": 657,
+     "wr": 55.9,
+     "e": 0.339,
+     "p": 0.00133
+    }
+   ]
+  },
+  "2014": {
+   "tested": 272,
+   "significant": 1,
+   "best3": [
+    {
+     "signal": "shooting",
+     "dir": "SELL",
+     "tp": 1.5,
+     "sl": 1.5,
+     "n": 710,
+     "wr": 54.1,
+     "e": 0.049,
+     "p": 0.01475
+    }
+   ]
+  },
+  "2015": {
+   "tested": 272,
+   "significant": 5,
+   "best3": [
+    {
+     "signal": "RSI>70",
+     "dir": "SELL",
+     "tp": 2.0,
+     "sl": 1.0,
+     "n": 2805,
+     "wr": 38.4,
+     "e": 0.073,
+     "p": 0.0
+    },
+    {
+     "signal": "RSI>70",
+     "dir": "SELL",
+     "tp": 1.5,
+     "sl": 1.5,
+     "n": 2805,
+     "wr": 52.7,
+     "e": 0.049,
+     "p": 0.00245
+    },
+    {
+     "signal": "RSI<25",
+     "dir": "BUY",
+     "tp": 0.75,
+     "sl": 0.75,
+     "n": 1148,
+     "wr": 54.1,
+     "e": 0.034,
+     "p": 0.00277
+    }
+   ]
+  },
+  "2016": {
+   "tested": 272,
+   "significant": 11,
+   "best3": [
+    {
+     "signal": "RSI>75",
+     "dir": "SELL",
+     "tp": 2.0,
+     "sl": 1.0,
+     "n": 1057,
+     "wr": 36.5,
+     "e": 0.231,
+     "p": 0.01402
+    },
+    {
+     "signal": "StochK>85",
+     "dir": "SELL",
+     "tp": 1.5,
+     "sl": 1.5,
+     "n": 7635,
+     "wr": 52.6,
+     "e": 0.15,
+     "p": 0.0
+    },
+    {
+     "signal": "StochK>80",
+     "dir": "SELL",
+     "tp": 1.5,
+     "sl": 1.5,
+     "n": 12331,
+     "wr": 52.5,
+     "e": 0.1,
+     "p": 0.0
+    }
+   ]
+  },
+  "2017": {
+   "tested": 264,
+   "significant": 1,
+   "best3": [
+    {
+     "signal": "MA20stretch-2.5",
+     "dir": "BUY",
+     "tp": 1.5,
+     "sl": 1.5,
+     "n": 193,
+     "wr": 56.5,
+     "e": 0.076,
+     "p": 0.03597
+    }
+   ]
+  },
+  "2018": {
+   "tested": 256,
+   "significant": 0,
+   "best3": []
+  },
+  "2019": {
+   "tested": 256,
+   "significant": 16,
+   "best3": [
+    {
+     "signal": "hammer",
+     "dir": "BUY",
+     "tp": 2.0,
+     "sl": 1.0,
+     "n": 603,
+     "wr": 40.1,
+     "e": 0.261,
+     "p": 0.0002
+    },
+    {
+     "signal": "BB-low-touch",
+     "dir": "BUY",
+     "tp": 1.5,
+     "sl": 1.5,
+     "n": 3773,
+     "wr": 54.0,
+     "e": 0.26,
+     "p": 0.0
+    },
+    {
+     "signal": "BB-low-touch",
+     "dir": "BUY",
+     "tp": 1.0,
+     "sl": 2.0,
+     "n": 3773,
+     "wr": 67.9,
+     "e": 0.2,
+     "p": 0.04986
+    }
+   ]
+  },
+  "2020": {
+   "tested": 256,
+   "significant": 73,
+   "best3": [
+    {
+     "signal": "StochK<15",
+     "dir": "BUY",
+     "tp": 1.0,
+     "sl": 2.0,
+     "n": 5894,
+     "wr": 71.4,
+     "e": 1.252,
+     "p": 0.0
+    },
+    {
+     "signal": "hammer",
+     "dir": "BUY",
+     "tp": 2.0,
+     "sl": 1.0,
+     "n": 562,
+     "wr": 40.2,
+     "e": 0.925,
+     "p": 0.00027
+    },
+    {
+     "signal": "StochK<20",
+     "dir": "BUY",
+     "tp": 1.0,
+     "sl": 2.0,
+     "n": 9776,
+     "wr": 70.0,
+     "e": 0.912,
+     "p": 0.0
+    }
+   ]
+  },
+  "2021": {
+   "tested": 264,
+   "significant": 21,
+   "best3": [
+    {
+     "signal": "6up",
+     "dir": "SELL",
+     "tp": 1.0,
+     "sl": 2.0,
+     "n": 843,
+     "wr": 71.8,
+     "e": 0.761,
+     "p": 0.00084
+    },
+    {
+     "signal": "6up",
+     "dir": "SELL",
+     "tp": 1.0,
+     "sl": 1.0,
+     "n": 843,
+     "wr": 60.0,
+     "e": 0.644,
+     "p": 0.0
+    },
+    {
+     "signal": "6down",
+     "dir": "BUY",
+     "tp": 1.5,
+     "sl": 1.5,
+     "n": 810,
+     "wr": 56.4,
+     "e": 0.493,
+     "p": 0.00013
+    }
+   ]
+  },
+  "2022": {
+   "tested": 264,
+   "significant": 5,
+   "best3": [
+    {
+     "signal": "engulf-bear",
+     "dir": "SELL",
+     "tp": 2.0,
+     "sl": 1.0,
+     "n": 4218,
+     "wr": 37.7,
+     "e": 0.299,
+     "p": 0.0
+    },
+    {
+     "signal": "shooting",
+     "dir": "SELL",
+     "tp": 2.0,
+     "sl": 1.0,
+     "n": 486,
+     "wr": 37.7,
+     "e": 0.262,
+     "p": 0.02165
+    },
+    {
+     "signal": "RSI>65",
+     "dir": "SELL",
+     "tp": 0.5,
+     "sl": 1.0,
+     "n": 6840,
+     "wr": 69.6,
+     "e": 0.057,
+     "p": 0.0
+    }
+   ]
+  },
+  "2023": {
+   "tested": 264,
+   "significant": 7,
+   "best3": [
+    {
+     "signal": "6down",
+     "dir": "BUY",
+     "tp": 2.0,
+     "sl": 1.0,
+     "n": 902,
+     "wr": 38.9,
+     "e": 0.553,
+     "p": 0.00019
+    },
+    {
+     "signal": "5down",
+     "dir": "BUY",
+     "tp": 2.0,
+     "sl": 1.0,
+     "n": 1890,
+     "wr": 38.3,
+     "e": 0.329,
+     "p": 0.0
+    },
+    {
+     "signal": "MA20stretch-2.5",
+     "dir": "BUY",
+     "tp": 1.5,
+     "sl": 1.5,
+     "n": 202,
+     "wr": 55.9,
+     "e": 0.305,
+     "p": 0.04564
+    }
+   ]
+  },
+  "2024": {
+   "tested": 256,
+   "significant": 66,
+   "best3": [
+    {
+     "signal": "6down",
+     "dir": "BUY",
+     "tp": 1.5,
+     "sl": 1.5,
+     "n": 857,
+     "wr": 63.0,
+     "e": 2.852,
+     "p": 0.0
+    },
+    {
+     "signal": "6down",
+     "dir": "BUY",
+     "tp": 2.0,
+     "sl": 1.0,
+     "n": 857,
+     "wr": 47.0,
+     "e": 2.488,
+     "p": 0.0
+    },
+    {
+     "signal": "6down",
+     "dir": "BUY",
+     "tp": 1.0,
+     "sl": 2.0,
+     "n": 857,
+     "wr": 77.0,
+     "e": 2.435,
+     "p": 0.0
+    }
+   ]
+  },
+  "2025": {
+   "tested": 256,
+   "significant": 86,
+   "best3": [
+    {
+     "signal": "RSI<25",
+     "dir": "BUY",
+     "tp": 1.5,
+     "sl": 1.5,
+     "n": 980,
+     "wr": 57.4,
+     "e": 3.788,
+     "p": 0.0
+    },
+    {
+     "signal": "MA20stretch-2.5",
+     "dir": "BUY",
+     "tp": 1.0,
+     "sl": 2.0,
+     "n": 138,
+     "wr": 76.1,
+     "e": 2.643,
+     "p": 0.00945
+    },
+    {
+     "signal": "RSI<30",
+     "dir": "BUY",
+     "tp": 1.5,
+     "sl": 1.5,
+     "n": 2538,
+     "wr": 56.2,
+     "e": 2.566,
+     "p": 0.0
+    }
+   ]
+  }
+ },
+ "ranking": [
+  {
+   "signal": "6down",
+   "dir": "BUY",
+   "tp": 2.0,
+   "sl": 1.0,
+   "sig_years": 8,
+   "years": [
+    2008,
+    2010,
+    2012,
+    2019,
+    2021,
+    2023,
+    2024,
+    2025
+   ],
+   "e_sum": 5.69,
+   "n_sum": 6722
+  },
+  {
+   "signal": "6down",
+   "dir": "BUY",
+   "tp": 0.5,
+   "sl": 1.0,
+   "sig_years": 8,
+   "years": [
+    2008,
+    2010,
+    2012,
+    2016,
+    2019,
+    2021,
+    2024,
+    2025
+   ],
+   "e_sum": 2.42,
+   "n_sum": 6588
+  },
+  {
+   "signal": "RSI<25",
+   "dir": "BUY",
+   "tp": 0.5,
+   "sl": 1.0,
+   "sig_years": 8,
+   "years": [
+    2008,
+    2009,
+    2010,
+    2011,
+    2012,
+    2020,
+    2024,
+    2025
+   ],
+   "e_sum": 2.15,
+   "n_sum": 8220
+  },
+  {
+   "signal": "RSI<25",
+   "dir": "BUY",
+   "tp": 0.75,
+   "sl": 0.75,
+   "sig_years": 8,
+   "years": [
+    2008,
+    2009,
+    2010,
+    2011,
+    2012,
+    2015,
+    2020,
+    2024
+   ],
+   "e_sum": 1.62,
+   "n_sum": 8388
+  },
+  {
+   "signal": "RSI<30",
+   "dir": "BUY",
+   "tp": 0.75,
+   "sl": 0.75,
+   "sig_years": 8,
+   "years": [
+    2008,
+    2009,
+    2010,
+    2011,
+    2012,
+    2015,
+    2024,
+    2025
+   ],
+   "e_sum": 0.77,
+   "n_sum": 21951
+  },
+  {
+   "signal": "StochK<15",
+   "dir": "BUY",
+   "tp": 1.5,
+   "sl": 1.5,
+   "sig_years": 7,
+   "years": [
+    2009,
+    2010,
+    2011,
+    2019,
+    2020,
+    2024,
+    2025
+   ],
+   "e_sum": 5.14,
+   "n_sum": 48654
+  },
+  {
+   "signal": "StochK<20",
+   "dir": "BUY",
+   "tp": 1.5,
+   "sl": 1.5,
+   "sig_years": 7,
+   "years": [
+    2009,
+    2010,
+    2011,
+    2019,
+    2020,
+    2024,
+    2025
+   ],
+   "e_sum": 4.26,
+   "n_sum": 76796
+  },
+  {
+   "signal": "5down",
+   "dir": "BUY",
+   "tp": 2.0,
+   "sl": 1.0,
+   "sig_years": 7,
+   "years": [
+    2010,
+    2019,
+    2020,
+    2021,
+    2023,
+    2024,
+    2025
+   ],
+   "e_sum": 4.21,
+   "n_sum": 11962
+  },
+  {
+   "signal": "ENS>=3",
+   "dir": "BUY",
+   "tp": 1.5,
+   "sl": 1.5,
+   "sig_years": 7,
+   "years": [
+    2009,
+    2010,
+    2011,
+    2019,
+    2020,
+    2024,
+    2025
+   ],
+   "e_sum": 4.14,
+   "n_sum": 45671
+  },
+  {
+   "signal": "ENS>=2",
+   "dir": "BUY",
+   "tp": 1.5,
+   "sl": 1.5,
+   "sig_years": 7,
+   "years": [
+    2009,
+    2010,
+    2011,
+    2019,
+    2020,
+    2024,
+    2025
+   ],
+   "e_sum": 3.97,
+   "n_sum": 78985
+  },
+  {
+   "signal": "RSI<25",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 1.0,
+   "sig_years": 7,
+   "years": [
+    2009,
+    2010,
+    2011,
+    2012,
+    2020,
+    2024,
+    2025
+   ],
+   "e_sum": 3.75,
+   "n_sum": 6933
+  },
+  {
+   "signal": "BB-low-touch",
+   "dir": "BUY",
+   "tp": 1.5,
+   "sl": 1.5,
+   "sig_years": 7,
+   "years": [
+    2009,
+    2010,
+    2011,
+    2019,
+    2020,
+    2024,
+    2025
+   ],
+   "e_sum": 3.24,
+   "n_sum": 26996
+  },
+  {
+   "signal": "4down",
+   "dir": "BUY",
+   "tp": 2.0,
+   "sl": 1.0,
+   "sig_years": 7,
+   "years": [
+    2009,
+    2010,
+    2019,
+    2020,
+    2023,
+    2024,
+    2025
+   ],
+   "e_sum": 3.13,
+   "n_sum": 26092
+  },
+  {
+   "signal": "flip-bull3",
+   "dir": "BUY",
+   "tp": 1.5,
+   "sl": 1.5,
+   "sig_years": 7,
+   "years": [
+    2009,
+    2010,
+    2011,
+    2019,
+    2020,
+    2024,
+    2025
+   ],
+   "e_sum": 2.81,
+   "n_sum": 30393
+  },
+  {
+   "signal": "RSI<30",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 1.0,
+   "sig_years": 7,
+   "years": [
+    2009,
+    2010,
+    2011,
+    2012,
+    2020,
+    2024,
+    2025
+   ],
+   "e_sum": 1.95,
+   "n_sum": 18176
+  },
+  {
+   "signal": "RSI<25",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 0.5,
+   "sig_years": 7,
+   "years": [
+    2008,
+    2009,
+    2010,
+    2012,
+    2020,
+    2024,
+    2025
+   ],
+   "e_sum": 1.34,
+   "n_sum": 7192
+  },
+  {
+   "signal": "RSI<30",
+   "dir": "BUY",
+   "tp": 0.5,
+   "sl": 1.0,
+   "sig_years": 7,
+   "years": [
+    2008,
+    2009,
+    2010,
+    2011,
+    2012,
+    2024,
+    2025
+   ],
+   "e_sum": 0.86,
+   "n_sum": 19058
+  },
+  {
+   "signal": "RSI<25",
+   "dir": "BUY",
+   "tp": 2.0,
+   "sl": 1.0,
+   "sig_years": 6,
+   "years": [
+    2010,
+    2011,
+    2012,
+    2020,
+    2024,
+    2025
+   ],
+   "e_sum": 6.43,
+   "n_sum": 5930
+  },
+  {
+   "signal": "StochK<15",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 2.0,
+   "sig_years": 6,
+   "years": [
+    2009,
+    2010,
+    2011,
+    2020,
+    2024,
+    2025
+   ],
+   "e_sum": 4.86,
+   "n_sum": 40836
+  },
+  {
+   "signal": "RSI<30",
+   "dir": "BUY",
+   "tp": 1.5,
+   "sl": 1.5,
+   "sig_years": 6,
+   "years": [
+    2007,
+    2009,
+    2010,
+    2020,
+    2024,
+    2025
+   ],
+   "e_sum": 4.35,
+   "n_sum": 14604
+  },
+  {
+   "signal": "6down",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 1.0,
+   "sig_years": 6,
+   "years": [
+    2008,
+    2010,
+    2012,
+    2021,
+    2024,
+    2025
+   ],
+   "e_sum": 4.09,
+   "n_sum": 5069
+  },
+  {
+   "signal": "StochK<20",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 2.0,
+   "sig_years": 6,
+   "years": [
+    2009,
+    2010,
+    2011,
+    2020,
+    2024,
+    2025
+   ],
+   "e_sum": 3.91,
+   "n_sum": 64755
+  },
+  {
+   "signal": "StochK<15",
+   "dir": "BUY",
+   "tp": 2.0,
+   "sl": 1.0,
+   "sig_years": 6,
+   "years": [
+    2009,
+    2010,
+    2011,
+    2020,
+    2024,
+    2025
+   ],
+   "e_sum": 3.89,
+   "n_sum": 40836
+  },
+  {
+   "signal": "ENS>=3",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 2.0,
+   "sig_years": 6,
+   "years": [
+    2009,
+    2010,
+    2011,
+    2020,
+    2024,
+    2025
+   ],
+   "e_sum": 3.75,
+   "n_sum": 38769
+  },
+  {
+   "signal": "RSI<35",
+   "dir": "BUY",
+   "tp": 1.5,
+   "sl": 1.5,
+   "sig_years": 6,
+   "years": [
+    2009,
+    2010,
+    2019,
+    2020,
+    2024,
+    2025
+   ],
+   "e_sum": 3.67,
+   "n_sum": 35286
+  },
+  {
+   "signal": "ENS>=2",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 2.0,
+   "sig_years": 6,
+   "years": [
+    2009,
+    2010,
+    2011,
+    2020,
+    2024,
+    2025
+   ],
+   "e_sum": 3.49,
+   "n_sum": 66888
+  },
+  {
+   "signal": "ENS>=3",
+   "dir": "BUY",
+   "tp": 2.0,
+   "sl": 1.0,
+   "sig_years": 6,
+   "years": [
+    2009,
+    2010,
+    2011,
+    2020,
+    2024,
+    2025
+   ],
+   "e_sum": 3.13,
+   "n_sum": 38769
+  },
+  {
+   "signal": "StochK<20",
+   "dir": "BUY",
+   "tp": 2.0,
+   "sl": 1.0,
+   "sig_years": 6,
+   "years": [
+    2009,
+    2010,
+    2011,
+    2020,
+    2024,
+    2025
+   ],
+   "e_sum": 3.12,
+   "n_sum": 64755
+  },
+  {
+   "signal": "ENS>=2",
+   "dir": "BUY",
+   "tp": 2.0,
+   "sl": 1.0,
+   "sig_years": 6,
+   "years": [
+    2009,
+    2010,
+    2011,
+    2020,
+    2024,
+    2025
+   ],
+   "e_sum": 3.01,
+   "n_sum": 66888
+  },
+  {
+   "signal": "6down",
+   "dir": "BUY",
+   "tp": 0.75,
+   "sl": 0.75,
+   "sig_years": 6,
+   "years": [
+    2008,
+    2010,
+    2012,
+    2021,
+    2024,
+    2025
+   ],
+   "e_sum": 2.45,
+   "n_sum": 5069
+  },
+  {
+   "signal": "StochK<15",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 1.0,
+   "sig_years": 6,
+   "years": [
+    2009,
+    2010,
+    2011,
+    2020,
+    2024,
+    2025
+   ],
+   "e_sum": 2.35,
+   "n_sum": 40836
+  },
+  {
+   "signal": "BB-low-touch",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 2.0,
+   "sig_years": 6,
+   "years": [
+    2009,
+    2010,
+    2011,
+    2019,
+    2020,
+    2024
+   ],
+   "e_sum": 2.24,
+   "n_sum": 23279
+  },
+  {
+   "signal": "BB-low-touch",
+   "dir": "BUY",
+   "tp": 2.0,
+   "sl": 1.0,
+   "sig_years": 6,
+   "years": [
+    2009,
+    2011,
+    2019,
+    2020,
+    2024,
+    2025
+   ],
+   "e_sum": 2.11,
+   "n_sum": 23054
+  },
+  {
+   "signal": "ENS>=3",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 1.0,
+   "sig_years": 6,
+   "years": [
+    2009,
+    2010,
+    2011,
+    2020,
+    2024,
+    2025
+   ],
+   "e_sum": 1.61,
+   "n_sum": 38769
+  },
+  {
+   "signal": "StochK<20",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 1.0,
+   "sig_years": 6,
+   "years": [
+    2009,
+    2010,
+    2011,
+    2020,
+    2024,
+    2025
+   ],
+   "e_sum": 1.49,
+   "n_sum": 64755
+  },
+  {
+   "signal": "RSI<35",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 1.0,
+   "sig_years": 6,
+   "years": [
+    2009,
+    2010,
+    2011,
+    2020,
+    2024,
+    2025
+   ],
+   "e_sum": 1.32,
+   "n_sum": 35360
+  },
+  {
+   "signal": "ENS>=2",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 1.0,
+   "sig_years": 6,
+   "years": [
+    2009,
+    2010,
+    2011,
+    2020,
+    2024,
+    2025
+   ],
+   "e_sum": 1.3,
+   "n_sum": 66888
+  },
+  {
+   "signal": "StochK<15",
+   "dir": "BUY",
+   "tp": 0.75,
+   "sl": 0.75,
+   "sig_years": 6,
+   "years": [
+    2008,
+    2009,
+    2010,
+    2011,
+    2020,
+    2025
+   ],
+   "e_sum": 1.01,
+   "n_sum": 42753
+  },
+  {
+   "signal": "StochK<15",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 0.5,
+   "sig_years": 6,
+   "years": [
+    2008,
+    2009,
+    2010,
+    2011,
+    2020,
+    2025
+   ],
+   "e_sum": 0.58,
+   "n_sum": 42753
+  },
+  {
+   "signal": "RSI<30",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 0.5,
+   "sig_years": 6,
+   "years": [
+    2008,
+    2009,
+    2010,
+    2012,
+    2020,
+    2024
+   ],
+   "e_sum": 0.39,
+   "n_sum": 16042
+  },
+  {
+   "signal": "ENS>=3",
+   "dir": "BUY",
+   "tp": 0.75,
+   "sl": 0.75,
+   "sig_years": 6,
+   "years": [
+    2008,
+    2009,
+    2010,
+    2011,
+    2020,
+    2025
+   ],
+   "e_sum": 0.35,
+   "n_sum": 39827
+  },
+  {
+   "signal": "RSI<25",
+   "dir": "BUY",
+   "tp": 1.5,
+   "sl": 1.5,
+   "sig_years": 5,
+   "years": [
+    2009,
+    2010,
+    2020,
+    2024,
+    2025
+   ],
+   "e_sum": 6.07,
+   "n_sum": 4875
+  },
+  {
+   "signal": "RSI<30",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 2.0,
+   "sig_years": 5,
+   "years": [
+    2007,
+    2009,
+    2010,
+    2020,
+    2025
+   ],
+   "e_sum": 3.83,
+   "n_sum": 11905
+  },
+  {
+   "signal": "4down",
+   "dir": "BUY",
+   "tp": 1.5,
+   "sl": 1.5,
+   "sig_years": 5,
+   "years": [
+    2010,
+    2019,
+    2020,
+    2024,
+    2025
+   ],
+   "e_sum": 3.66,
+   "n_sum": 18341
+  },
+  {
+   "signal": "5down",
+   "dir": "BUY",
+   "tp": 1.5,
+   "sl": 1.5,
+   "sig_years": 5,
+   "years": [
+    2010,
+    2020,
+    2021,
+    2024,
+    2025
+   ],
+   "e_sum": 3.62,
+   "n_sum": 8398
+  },
+  {
+   "signal": "RSI<30",
+   "dir": "BUY",
+   "tp": 2.0,
+   "sl": 1.0,
+   "sig_years": 5,
+   "years": [
+    2010,
+    2011,
+    2020,
+    2024,
+    2025
+   ],
+   "e_sum": 3.6,
+   "n_sum": 12751
+  },
+  {
+   "signal": "RSI<35",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 2.0,
+   "sig_years": 5,
+   "years": [
+    2009,
+    2010,
+    2020,
+    2024,
+    2025
+   ],
+   "e_sum": 3.43,
+   "n_sum": 29204
+  },
+  {
+   "signal": "RSI<35",
+   "dir": "BUY",
+   "tp": 2.0,
+   "sl": 1.0,
+   "sig_years": 5,
+   "years": [
+    2010,
+    2011,
+    2020,
+    2024,
+    2025
+   ],
+   "e_sum": 2.86,
+   "n_sum": 29009
+  },
+  {
+   "signal": "StochK<15",
+   "dir": "BUY",
+   "tp": 0.5,
+   "sl": 1.0,
+   "sig_years": 5,
+   "years": [
+    2009,
+    2010,
+    2011,
+    2020,
+    2025
+   ],
+   "e_sum": 1.22,
+   "n_sum": 33331
+  },
+  {
+   "signal": "5down",
+   "dir": "BUY",
+   "tp": 0.5,
+   "sl": 1.0,
+   "sig_years": 5,
+   "years": [
+    2010,
+    2012,
+    2020,
+    2024,
+    2025
+   ],
+   "e_sum": 1.17,
+   "n_sum": 8483
+  },
+  {
+   "signal": "RSI>75",
+   "dir": "SELL",
+   "tp": 2.0,
+   "sl": 1.0,
+   "sig_years": 5,
+   "years": [
+    2010,
+    2011,
+    2013,
+    2015,
+    2016
+   ],
+   "e_sum": 1.14,
+   "n_sum": 5809
+  },
+  {
+   "signal": "BB-low-touch",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 1.0,
+   "sig_years": 5,
+   "years": [
+    2009,
+    2010,
+    2011,
+    2020,
+    2024
+   ],
+   "e_sum": 0.85,
+   "n_sum": 19506
+  },
+  {
+   "signal": "RSI<25",
+   "dir": "BUY",
+   "tp": 0.5,
+   "sl": 0.5,
+   "sig_years": 5,
+   "years": [
+    2008,
+    2009,
+    2010,
+    2012,
+    2024
+   ],
+   "e_sum": 0.49,
+   "n_sum": 5467
+  },
+  {
+   "signal": "StochK<20",
+   "dir": "BUY",
+   "tp": 0.75,
+   "sl": 0.75,
+   "sig_years": 5,
+   "years": [
+    2009,
+    2010,
+    2011,
+    2020,
+    2025
+   ],
+   "e_sum": 0.49,
+   "n_sum": 53228
+  },
+  {
+   "signal": "RSI<35",
+   "dir": "BUY",
+   "tp": 0.5,
+   "sl": 1.0,
+   "sig_years": 5,
+   "years": [
+    2008,
+    2010,
+    2011,
+    2020,
+    2025
+   ],
+   "e_sum": 0.36,
+   "n_sum": 29853
+  },
+  {
+   "signal": "6down",
+   "dir": "BUY",
+   "tp": 1.5,
+   "sl": 1.5,
+   "sig_years": 4,
+   "years": [
+    2010,
+    2021,
+    2024,
+    2025
+   ],
+   "e_sum": 4.81,
+   "n_sum": 3228
+  },
+  {
+   "signal": "engulf-bull",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 2.0,
+   "sig_years": 4,
+   "years": [
+    2010,
+    2020,
+    2024,
+    2025
+   ],
+   "e_sum": 2.34,
+   "n_sum": 16803
+  },
+  {
+   "signal": "flip-bull3",
+   "dir": "BUY",
+   "tp": 2.0,
+   "sl": 1.0,
+   "sig_years": 4,
+   "years": [
+    2011,
+    2020,
+    2024,
+    2025
+   ],
+   "e_sum": 2.33,
+   "n_sum": 17154
+  },
+  {
+   "signal": "6down",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 0.5,
+   "sig_years": 4,
+   "years": [
+    2008,
+    2010,
+    2024,
+    2025
+   ],
+   "e_sum": 1.62,
+   "n_sum": 3401
+  },
+  {
+   "signal": "hammer",
+   "dir": "BUY",
+   "tp": 2.0,
+   "sl": 1.0,
+   "sig_years": 4,
+   "years": [
+    2009,
+    2019,
+    2020,
+    2024
+   ],
+   "e_sum": 1.45,
+   "n_sum": 2788
+  },
+  {
+   "signal": "4down",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 1.0,
+   "sig_years": 4,
+   "years": [
+    2010,
+    2020,
+    2024,
+    2025
+   ],
+   "e_sum": 1.25,
+   "n_sum": 14625
+  },
+  {
+   "signal": "RSI>75",
+   "dir": "SELL",
+   "tp": 0.5,
+   "sl": 1.0,
+   "sig_years": 4,
+   "years": [
+    2006,
+    2010,
+    2011,
+    2021
+   ],
+   "e_sum": 1.02,
+   "n_sum": 4021
+  },
+  {
+   "signal": "5down",
+   "dir": "BUY",
+   "tp": 0.75,
+   "sl": 0.75,
+   "sig_years": 4,
+   "years": [
+    2008,
+    2010,
+    2024,
+    2025
+   ],
+   "e_sum": 0.89,
+   "n_sum": 7307
+  },
+  {
+   "signal": "StochK<20",
+   "dir": "BUY",
+   "tp": 0.5,
+   "sl": 1.0,
+   "sig_years": 4,
+   "years": [
+    2009,
+    2010,
+    2020,
+    2025
+   ],
+   "e_sum": 0.55,
+   "n_sum": 41173
+  },
+  {
+   "signal": "ENS>=3",
+   "dir": "BUY",
+   "tp": 0.5,
+   "sl": 1.0,
+   "sig_years": 4,
+   "years": [
+    2009,
+    2010,
+    2020,
+    2025
+   ],
+   "e_sum": 0.46,
+   "n_sum": 24884
+  },
+  {
+   "signal": "RSI<35",
+   "dir": "BUY",
+   "tp": 0.75,
+   "sl": 0.75,
+   "sig_years": 4,
+   "years": [
+    2008,
+    2010,
+    2020,
+    2025
+   ],
+   "e_sum": 0.43,
+   "n_sum": 23697
+  },
+  {
+   "signal": "4down",
+   "dir": "BUY",
+   "tp": 0.5,
+   "sl": 1.0,
+   "sig_years": 4,
+   "years": [
+    2010,
+    2020,
+    2024,
+    2025
+   ],
+   "e_sum": 0.42,
+   "n_sum": 14625
+  },
+  {
+   "signal": "ENS>=2",
+   "dir": "BUY",
+   "tp": 0.5,
+   "sl": 1.0,
+   "sig_years": 4,
+   "years": [
+    2009,
+    2010,
+    2020,
+    2025
+   ],
+   "e_sum": 0.38,
+   "n_sum": 43187
+  },
+  {
+   "signal": "RSI>70",
+   "dir": "SELL",
+   "tp": 0.5,
+   "sl": 1.0,
+   "sig_years": 4,
+   "years": [
+    2010,
+    2011,
+    2012,
+    2021
+   ],
+   "e_sum": 0.37,
+   "n_sum": 12361
+  },
+  {
+   "signal": "RSI<35",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 0.5,
+   "sig_years": 4,
+   "years": [
+    2008,
+    2009,
+    2010,
+    2020
+   ],
+   "e_sum": 0.36,
+   "n_sum": 24253
+  },
+  {
+   "signal": "ENS>=2",
+   "dir": "BUY",
+   "tp": 0.75,
+   "sl": 0.75,
+   "sig_years": 4,
+   "years": [
+    2009,
+    2010,
+    2020,
+    2025
+   ],
+   "e_sum": 0.28,
+   "n_sum": 43187
+  },
+  {
+   "signal": "ENS>=3",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 0.5,
+   "sig_years": 4,
+   "years": [
+    2008,
+    2009,
+    2020,
+    2025
+   ],
+   "e_sum": 0.26,
+   "n_sum": 26697
+  },
+  {
+   "signal": "RSI>65",
+   "dir": "SELL",
+   "tp": 0.5,
+   "sl": 1.0,
+   "sig_years": 4,
+   "years": [
+    2010,
+    2011,
+    2012,
+    2022
+   ],
+   "e_sum": 0.21,
+   "n_sum": 28605
+  },
+  {
+   "signal": "4down",
+   "dir": "BUY",
+   "tp": 0.75,
+   "sl": 0.75,
+   "sig_years": 4,
+   "years": [
+    2010,
+    2020,
+    2024,
+    2025
+   ],
+   "e_sum": 0.18,
+   "n_sum": 14625
+  },
+  {
+   "signal": "RSI<25",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 2.0,
+   "sig_years": 3,
+   "years": [
+    2009,
+    2010,
+    2025
+   ],
+   "e_sum": 3.45,
+   "n_sum": 3025
+  },
+  {
+   "signal": "MA20stretch-2.5",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 2.0,
+   "sig_years": 3,
+   "years": [
+    2009,
+    2023,
+    2025
+   ],
+   "e_sum": 3.08,
+   "n_sum": 589
+  },
+  {
+   "signal": "engulf-bull",
+   "dir": "BUY",
+   "tp": 1.5,
+   "sl": 1.5,
+   "sig_years": 3,
+   "years": [
+    2020,
+    2024,
+    2025
+   ],
+   "e_sum": 3.02,
+   "n_sum": 12950
+  },
+  {
+   "signal": "engulf-bull",
+   "dir": "BUY",
+   "tp": 2.0,
+   "sl": 1.0,
+   "sig_years": 3,
+   "years": [
+    2020,
+    2024,
+    2025
+   ],
+   "e_sum": 2.41,
+   "n_sum": 12950
+  },
+  {
+   "signal": "5down",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 1.0,
+   "sig_years": 3,
+   "years": [
+    2010,
+    2024,
+    2025
+   ],
+   "e_sum": 2.23,
+   "n_sum": 5242
+  },
+  {
+   "signal": "4down",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 2.0,
+   "sig_years": 3,
+   "years": [
+    2010,
+    2020,
+    2024
+   ],
+   "e_sum": 2.11,
+   "n_sum": 10911
+  },
+  {
+   "signal": "flip-bull3",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 2.0,
+   "sig_years": 3,
+   "years": [
+    2009,
+    2010,
+    2020
+   ],
+   "e_sum": 1.16,
+   "n_sum": 13111
+  },
+  {
+   "signal": "MA20stretch-2.5",
+   "dir": "BUY",
+   "tp": 1.5,
+   "sl": 1.5,
+   "sig_years": 3,
+   "years": [
+    2009,
+    2017,
+    2023
+   ],
+   "e_sum": 0.77,
+   "n_sum": 644
+  },
+  {
+   "signal": "5down",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 0.5,
+   "sig_years": 3,
+   "years": [
+    2011,
+    2024,
+    2025
+   ],
+   "e_sum": 0.67,
+   "n_sum": 5290
+  },
+  {
+   "signal": "6down",
+   "dir": "BUY",
+   "tp": 0.5,
+   "sl": 0.5,
+   "sig_years": 3,
+   "years": [
+    2008,
+    2024,
+    2025
+   ],
+   "e_sum": 0.62,
+   "n_sum": 2661
+  },
+  {
+   "signal": "StochK>85",
+   "dir": "SELL",
+   "tp": 1.5,
+   "sl": 1.5,
+   "sig_years": 3,
+   "years": [
+    2008,
+    2013,
+    2016
+   ],
+   "e_sum": 0.61,
+   "n_sum": 24583
+  },
+  {
+   "signal": "RSI>75",
+   "dir": "SELL",
+   "tp": 0.75,
+   "sl": 0.75,
+   "sig_years": 3,
+   "years": [
+    2006,
+    2010,
+    2011
+   ],
+   "e_sum": 0.43,
+   "n_sum": 3135
+  },
+  {
+   "signal": "RSI>70",
+   "dir": "SELL",
+   "tp": 2.0,
+   "sl": 1.0,
+   "sig_years": 3,
+   "years": [
+    2013,
+    2015,
+    2016
+   ],
+   "e_sum": 0.33,
+   "n_sum": 8569
+  },
+  {
+   "signal": "StochK<20",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 0.5,
+   "sig_years": 3,
+   "years": [
+    2009,
+    2020,
+    2025
+   ],
+   "e_sum": 0.25,
+   "n_sum": 31312
+  },
+  {
+   "signal": "ENS>=2",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 0.5,
+   "sig_years": 3,
+   "years": [
+    2009,
+    2020,
+    2025
+   ],
+   "e_sum": 0.19,
+   "n_sum": 32490
+  },
+  {
+   "signal": "BB-high-touch",
+   "dir": "SELL",
+   "tp": 2.0,
+   "sl": 1.0,
+   "sig_years": 3,
+   "years": [
+    2012,
+    2013,
+    2022
+   ],
+   "e_sum": 0.07,
+   "n_sum": 11377
+  },
+  {
+   "signal": "StochK<15",
+   "dir": "BUY",
+   "tp": 0.5,
+   "sl": 0.5,
+   "sig_years": 3,
+   "years": [
+    2008,
+    2009,
+    2025
+   ],
+   "e_sum": 0.06,
+   "n_sum": 23027
+  },
+  {
+   "signal": "6down",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 2.0,
+   "sig_years": 2,
+   "years": [
+    2010,
+    2024
+   ],
+   "e_sum": 2.95,
+   "n_sum": 1597
+  },
+  {
+   "signal": "MA20stretch-2",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 2.0,
+   "sig_years": 2,
+   "years": [
+    2023,
+    2025
+   ],
+   "e_sum": 2.34,
+   "n_sum": 716
+  },
+  {
+   "signal": "5down",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 2.0,
+   "sig_years": 2,
+   "years": [
+    2010,
+    2024
+   ],
+   "e_sum": 2.15,
+   "n_sum": 3515
+  },
+  {
+   "signal": "MA20stretch-2.5",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 1.0,
+   "sig_years": 2,
+   "years": [
+    2009,
+    2025
+   ],
+   "e_sum": 1.7,
+   "n_sum": 387
+  },
+  {
+   "signal": "shooting",
+   "dir": "SELL",
+   "tp": 2.0,
+   "sl": 1.0,
+   "sig_years": 2,
+   "years": [
+    2013,
+    2022
+   ],
+   "e_sum": 0.79,
+   "n_sum": 1143
+  },
+  {
+   "signal": "engulf-bull",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 1.0,
+   "sig_years": 2,
+   "years": [
+    2020,
+    2025
+   ],
+   "e_sum": 0.71,
+   "n_sum": 8542
+  },
+  {
+   "signal": "RSI>75",
+   "dir": "SELL",
+   "tp": 0.5,
+   "sl": 0.5,
+   "sig_years": 2,
+   "years": [
+    2010,
+    2011
+   ],
+   "e_sum": 0.51,
+   "n_sum": 2580
+  },
+  {
+   "signal": "flip-bull3",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 1.0,
+   "sig_years": 2,
+   "years": [
+    2020,
+    2025
+   ],
+   "e_sum": 0.47,
+   "n_sum": 8423
+  },
+  {
+   "signal": "engulf-bear",
+   "dir": "SELL",
+   "tp": 2.0,
+   "sl": 1.0,
+   "sig_years": 2,
+   "years": [
+    2013,
+    2022
+   ],
+   "e_sum": 0.38,
+   "n_sum": 8183
+  },
+  {
+   "signal": "hammer",
+   "dir": "BUY",
+   "tp": 1.5,
+   "sl": 1.5,
+   "sig_years": 2,
+   "years": [
+    2009,
+    2019
+   ],
+   "e_sum": 0.37,
+   "n_sum": 1628
+  },
+  {
+   "signal": "StochK>80",
+   "dir": "SELL",
+   "tp": 1.5,
+   "sl": 1.5,
+   "sig_years": 2,
+   "years": [
+    2008,
+    2016
+   ],
+   "e_sum": 0.32,
+   "n_sum": 27478
+  },
+  {
+   "signal": "RSI>65",
+   "dir": "SELL",
+   "tp": 1.0,
+   "sl": 2.0,
+   "sig_years": 2,
+   "years": [
+    2004,
+    2013
+   ],
+   "e_sum": 0.29,
+   "n_sum": 7919
+  },
+  {
+   "signal": "5up",
+   "dir": "SELL",
+   "tp": 0.5,
+   "sl": 1.0,
+   "sig_years": 2,
+   "years": [
+    2011,
+    2021
+   ],
+   "e_sum": 0.19,
+   "n_sum": 3621
+  },
+  {
+   "signal": "RSI>70",
+   "dir": "SELL",
+   "tp": 1.5,
+   "sl": 1.5,
+   "sig_years": 2,
+   "years": [
+    2013,
+    2015
+   ],
+   "e_sum": 0.18,
+   "n_sum": 5658
+  },
+  {
+   "signal": "RSI<30",
+   "dir": "BUY",
+   "tp": 0.5,
+   "sl": 0.5,
+   "sig_years": 2,
+   "years": [
+    2008,
+    2009
+   ],
+   "e_sum": 0.14,
+   "n_sum": 5793
+  },
+  {
+   "signal": "MA20stretch-2",
+   "dir": "BUY",
+   "tp": 1.5,
+   "sl": 1.5,
+   "sig_years": 2,
+   "years": [
+    2009,
+    2023
+   ],
+   "e_sum": 0.13,
+   "n_sum": 936
+  },
+  {
+   "signal": "RSI>65",
+   "dir": "SELL",
+   "tp": 1.5,
+   "sl": 1.5,
+   "sig_years": 2,
+   "years": [
+    2013,
+    2016
+   ],
+   "e_sum": 0.12,
+   "n_sum": 13054
+  },
+  {
+   "signal": "StochK>85",
+   "dir": "SELL",
+   "tp": 2.0,
+   "sl": 1.0,
+   "sig_years": 2,
+   "years": [
+    2013,
+    2016
+   ],
+   "e_sum": 0.11,
+   "n_sum": 13978
+  },
+  {
+   "signal": "BB-low-touch",
+   "dir": "BUY",
+   "tp": 0.5,
+   "sl": 1.0,
+   "sig_years": 2,
+   "years": [
+    2009,
+    2020
+   ],
+   "e_sum": 0.1,
+   "n_sum": 7860
+  },
+  {
+   "signal": "RSI>65",
+   "dir": "SELL",
+   "tp": 1.0,
+   "sl": 1.0,
+   "sig_years": 2,
+   "years": [
+    2013,
+    2021
+   ],
+   "e_sum": 0.1,
+   "n_sum": 13061
+  },
+  {
+   "signal": "RSI>65",
+   "dir": "SELL",
+   "tp": 2.0,
+   "sl": 1.0,
+   "sig_years": 2,
+   "years": [
+    2013,
+    2016
+   ],
+   "e_sum": 0.07,
+   "n_sum": 13054
+  },
+  {
+   "signal": "ENS>=3",
+   "dir": "BUY",
+   "tp": 0.5,
+   "sl": 0.5,
+   "sig_years": 2,
+   "years": [
+    2008,
+    2009
+   ],
+   "e_sum": 0.04,
+   "n_sum": 14589
+  },
+  {
+   "signal": "MA20stretch-2",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 1.0,
+   "sig_years": 1,
+   "years": [
+    2025
+   ],
+   "e_sum": 1.18,
+   "n_sum": 299
+  },
+  {
+   "signal": "6up",
+   "dir": "SELL",
+   "tp": 1.0,
+   "sl": 2.0,
+   "sig_years": 1,
+   "years": [
+    2021
+   ],
+   "e_sum": 0.76,
+   "n_sum": 843
+  },
+  {
+   "signal": "MA20stretch+2.5",
+   "dir": "SELL",
+   "tp": 1.5,
+   "sl": 1.5,
+   "sig_years": 1,
+   "years": [
+    2024
+   ],
+   "e_sum": 0.73,
+   "n_sum": 157
+  },
+  {
+   "signal": "6up",
+   "dir": "SELL",
+   "tp": 1.0,
+   "sl": 1.0,
+   "sig_years": 1,
+   "years": [
+    2021
+   ],
+   "e_sum": 0.64,
+   "n_sum": 843
+  },
+  {
+   "signal": "MA20stretch-2.5",
+   "dir": "BUY",
+   "tp": 0.5,
+   "sl": 1.0,
+   "sig_years": 1,
+   "years": [
+    2025
+   ],
+   "e_sum": 0.51,
+   "n_sum": 138
+  },
+  {
+   "signal": "RSI>75",
+   "dir": "SELL",
+   "tp": 1.5,
+   "sl": 1.5,
+   "sig_years": 1,
+   "years": [
+    2024
+   ],
+   "e_sum": 0.48,
+   "n_sum": 1342
+  },
+  {
+   "signal": "6up",
+   "dir": "SELL",
+   "tp": 1.5,
+   "sl": 1.5,
+   "sig_years": 1,
+   "years": [
+    2021
+   ],
+   "e_sum": 0.46,
+   "n_sum": 843
+  },
+  {
+   "signal": "RSI>75",
+   "dir": "SELL",
+   "tp": 1.0,
+   "sl": 0.5,
+   "sig_years": 1,
+   "years": [
+    2011
+   ],
+   "e_sum": 0.42,
+   "n_sum": 1223
+  },
+  {
+   "signal": "engulf-bull",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 0.5,
+   "sig_years": 1,
+   "years": [
+    2025
+   ],
+   "e_sum": 0.41,
+   "n_sum": 4275
+  },
+  {
+   "signal": "6up",
+   "dir": "SELL",
+   "tp": 0.75,
+   "sl": 0.75,
+   "sig_years": 1,
+   "years": [
+    2021
+   ],
+   "e_sum": 0.4,
+   "n_sum": 843
+  },
+  {
+   "signal": "RSI>70",
+   "dir": "SELL",
+   "tp": 1.0,
+   "sl": 2.0,
+   "sig_years": 1,
+   "years": [
+    2013
+   ],
+   "e_sum": 0.36,
+   "n_sum": 2853
+  },
+  {
+   "signal": "MA20stretch-2",
+   "dir": "BUY",
+   "tp": 0.5,
+   "sl": 1.0,
+   "sig_years": 1,
+   "years": [
+    2025
+   ],
+   "e_sum": 0.36,
+   "n_sum": 299
+  },
+  {
+   "signal": "MA20stretch-2.5",
+   "dir": "BUY",
+   "tp": 2.0,
+   "sl": 1.0,
+   "sig_years": 1,
+   "years": [
+    2009
+   ],
+   "e_sum": 0.34,
+   "n_sum": 249
+  },
+  {
+   "signal": "shooting",
+   "dir": "SELL",
+   "tp": 1.0,
+   "sl": 1.0,
+   "sig_years": 1,
+   "years": [
+    2013
+   ],
+   "e_sum": 0.34,
+   "n_sum": 657
+  },
+  {
+   "signal": "6up",
+   "dir": "SELL",
+   "tp": 0.5,
+   "sl": 1.0,
+   "sig_years": 1,
+   "years": [
+    2021
+   ],
+   "e_sum": 0.33,
+   "n_sum": 843
+  },
+  {
+   "signal": "6up",
+   "dir": "SELL",
+   "tp": 2.0,
+   "sl": 1.0,
+   "sig_years": 1,
+   "years": [
+    2021
+   ],
+   "e_sum": 0.3,
+   "n_sum": 843
+  },
+  {
+   "signal": "5up",
+   "dir": "SELL",
+   "tp": 1.0,
+   "sl": 1.0,
+   "sig_years": 1,
+   "years": [
+    2021
+   ],
+   "e_sum": 0.26,
+   "n_sum": 1825
+  },
+  {
+   "signal": "RSI>70",
+   "dir": "SELL",
+   "tp": 0.5,
+   "sl": 0.5,
+   "sig_years": 1,
+   "years": [
+    2011
+   ],
+   "e_sum": 0.24,
+   "n_sum": 3275
+  },
+  {
+   "signal": "5up",
+   "dir": "SELL",
+   "tp": 1.0,
+   "sl": 0.5,
+   "sig_years": 1,
+   "years": [
+    2011
+   ],
+   "e_sum": 0.19,
+   "n_sum": 1796
+  },
+  {
+   "signal": "engulf-bull",
+   "dir": "BUY",
+   "tp": 0.75,
+   "sl": 0.75,
+   "sig_years": 1,
+   "years": [
+    2025
+   ],
+   "e_sum": 0.19,
+   "n_sum": 4275
+  },
+  {
+   "signal": "6up",
+   "dir": "SELL",
+   "tp": 0.5,
+   "sl": 0.5,
+   "sig_years": 1,
+   "years": [
+    2011
+   ],
+   "e_sum": 0.18,
+   "n_sum": 808
+  },
+  {
+   "signal": "hammer",
+   "dir": "BUY",
+   "tp": 0.75,
+   "sl": 0.75,
+   "sig_years": 1,
+   "years": [
+    2020
+   ],
+   "e_sum": 0.18,
+   "n_sum": 562
+  },
+  {
+   "signal": "4down",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 0.5,
+   "sig_years": 1,
+   "years": [
+    2025
+   ],
+   "e_sum": 0.18,
+   "n_sum": 3714
+  },
+  {
+   "signal": "BB-low-touch",
+   "dir": "BUY",
+   "tp": 0.75,
+   "sl": 0.75,
+   "sig_years": 1,
+   "years": [
+    2020
+   ],
+   "e_sum": 0.17,
+   "n_sum": 3710
+  },
+  {
+   "signal": "5down",
+   "dir": "BUY",
+   "tp": 0.5,
+   "sl": 0.5,
+   "sig_years": 1,
+   "years": [
+    2025
+   ],
+   "e_sum": 0.17,
+   "n_sum": 1727
+  },
+  {
+   "signal": "BB-low-touch",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 0.5,
+   "sig_years": 1,
+   "years": [
+    2020
+   ],
+   "e_sum": 0.16,
+   "n_sum": 3710
+  },
+  {
+   "signal": "flip-bull3",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 0.5,
+   "sig_years": 1,
+   "years": [
+    2025
+   ],
+   "e_sum": 0.16,
+   "n_sum": 4237
+  },
+  {
+   "signal": "RSI>70",
+   "dir": "SELL",
+   "tp": 1.0,
+   "sl": 0.5,
+   "sig_years": 1,
+   "years": [
+    2011
+   ],
+   "e_sum": 0.12,
+   "n_sum": 3275
+  },
+  {
+   "signal": "hammer",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 0.5,
+   "sig_years": 1,
+   "years": [
+    2020
+   ],
+   "e_sum": 0.12,
+   "n_sum": 562
+  },
+  {
+   "signal": "RSI<35",
+   "dir": "BUY",
+   "tp": 0.5,
+   "sl": 0.5,
+   "sig_years": 1,
+   "years": [
+    2008
+   ],
+   "e_sum": 0.11,
+   "n_sum": 6826
+  },
+  {
+   "signal": "RSI>70",
+   "dir": "SELL",
+   "tp": 0.75,
+   "sl": 0.75,
+   "sig_years": 1,
+   "years": [
+    2011
+   ],
+   "e_sum": 0.1,
+   "n_sum": 3275
+  },
+  {
+   "signal": "RSI>70",
+   "dir": "SELL",
+   "tp": 1.0,
+   "sl": 1.0,
+   "sig_years": 1,
+   "years": [
+    2013
+   ],
+   "e_sum": 0.09,
+   "n_sum": 2853
+  },
+  {
+   "signal": "shooting",
+   "dir": "SELL",
+   "tp": 1.0,
+   "sl": 0.5,
+   "sig_years": 1,
+   "years": [
+    2013
+   ],
+   "e_sum": 0.09,
+   "n_sum": 657
+  },
+  {
+   "signal": "RSI>75",
+   "dir": "SELL",
+   "tp": 1.0,
+   "sl": 1.0,
+   "sig_years": 1,
+   "years": [
+    2010
+   ],
+   "e_sum": 0.08,
+   "n_sum": 1357
+  },
+  {
+   "signal": "shooting",
+   "dir": "SELL",
+   "tp": 0.75,
+   "sl": 0.75,
+   "sig_years": 1,
+   "years": [
+    2013
+   ],
+   "e_sum": 0.08,
+   "n_sum": 657
+  },
+  {
+   "signal": "hammer",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 1.0,
+   "sig_years": 1,
+   "years": [
+    2009
+   ],
+   "e_sum": 0.07,
+   "n_sum": 1025
+  },
+  {
+   "signal": "5up",
+   "dir": "SELL",
+   "tp": 0.75,
+   "sl": 0.75,
+   "sig_years": 1,
+   "years": [
+    2021
+   ],
+   "e_sum": 0.07,
+   "n_sum": 1825
+  },
+  {
+   "signal": "ENS>=2",
+   "dir": "SELL",
+   "tp": 1.5,
+   "sl": 1.5,
+   "sig_years": 1,
+   "years": [
+    2016
+   ],
+   "e_sum": 0.06,
+   "n_sum": 12319
+  },
+  {
+   "signal": "ENS>=3",
+   "dir": "SELL",
+   "tp": 1.5,
+   "sl": 1.5,
+   "sig_years": 1,
+   "years": [
+    2016
+   ],
+   "e_sum": 0.06,
+   "n_sum": 7132
+  },
+  {
+   "signal": "BB-high-touch",
+   "dir": "SELL",
+   "tp": 0.5,
+   "sl": 1.0,
+   "sig_years": 1,
+   "years": [
+    2010
+   ],
+   "e_sum": 0.05,
+   "n_sum": 4157
+  },
+  {
+   "signal": "ENS>=3",
+   "dir": "SELL",
+   "tp": 0.5,
+   "sl": 1.0,
+   "sig_years": 1,
+   "years": [
+    2010
+   ],
+   "e_sum": 0.05,
+   "n_sum": 8970
+  },
+  {
+   "signal": "engulf-bear",
+   "dir": "SELL",
+   "tp": 1.5,
+   "sl": 1.5,
+   "sig_years": 1,
+   "years": [
+    2013
+   ],
+   "e_sum": 0.05,
+   "n_sum": 3965
+  },
+  {
+   "signal": "shooting",
+   "dir": "SELL",
+   "tp": 1.5,
+   "sl": 1.5,
+   "sig_years": 1,
+   "years": [
+    2014
+   ],
+   "e_sum": 0.05,
+   "n_sum": 710
+  },
+  {
+   "signal": "4up",
+   "dir": "SELL",
+   "tp": 1.5,
+   "sl": 1.5,
+   "sig_years": 1,
+   "years": [
+    2016
+   ],
+   "e_sum": 0.05,
+   "n_sum": 3701
+  },
+  {
+   "signal": "RSI>65",
+   "dir": "SELL",
+   "tp": 0.5,
+   "sl": 0.5,
+   "sig_years": 1,
+   "years": [
+    2011
+   ],
+   "e_sum": 0.04,
+   "n_sum": 7761
+  },
+  {
+   "signal": "StochK>85",
+   "dir": "SELL",
+   "tp": 0.5,
+   "sl": 1.0,
+   "sig_years": 1,
+   "years": [
+    2010
+   ],
+   "e_sum": 0.03,
+   "n_sum": 11658
+  },
+  {
+   "signal": "5up",
+   "dir": "SELL",
+   "tp": 0.5,
+   "sl": 0.5,
+   "sig_years": 1,
+   "years": [
+    2011
+   ],
+   "e_sum": 0.03,
+   "n_sum": 1796
+  },
+  {
+   "signal": "MA20stretch-2.5",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 0.5,
+   "sig_years": 1,
+   "years": [
+    2009
+   ],
+   "e_sum": 0.02,
+   "n_sum": 249
+  },
+  {
+   "signal": "4up",
+   "dir": "SELL",
+   "tp": 0.75,
+   "sl": 0.75,
+   "sig_years": 1,
+   "years": [
+    2011
+   ],
+   "e_sum": 0.02,
+   "n_sum": 3975
+  },
+  {
+   "signal": "MA20stretch-3",
+   "dir": "BUY",
+   "tp": 1.0,
+   "sl": 1.0,
+   "sig_years": 1,
+   "years": [
+    2009
+   ],
+   "e_sum": 0.01,
+   "n_sum": 139
+  },
+  {
+   "signal": "5up",
+   "dir": "SELL",
+   "tp": 1.5,
+   "sl": 1.5,
+   "sig_years": 1,
+   "years": [
+    2021
+   ],
+   "e_sum": 0.01,
+   "n_sum": 1825
+  },
+  {
+   "signal": "ENS>=3",
+   "dir": "SELL",
+   "tp": 1.0,
+   "sl": 1.0,
+   "sig_years": 1,
+   "years": [
+    2021
+   ],
+   "e_sum": 0.01,
+   "n_sum": 8097
+  },
+  {
+   "signal": "MA20stretch+2",
+   "dir": "SELL",
+   "tp": 1.0,
+   "sl": 1.0,
+   "sig_years": 1,
+   "years": [
+    2022
+   ],
+   "e_sum": 0.01,
+   "n_sum": 377
+  },
+  {
+   "signal": "StochK<20",
+   "dir": "BUY",
+   "tp": 0.5,
+   "sl": 0.5,
+   "sig_years": 1,
+   "years": [
+    2025
+   ],
+   "e_sum": 0.01,
+   "n_sum": 10597
+  },
+  {
+   "signal": "BB-high-touch",
+   "dir": "SELL",
+   "tp": 1.5,
+   "sl": 1.5,
+   "sig_years": 1,
+   "years": [
+    2013
+   ],
+   "e_sum": 0.0,
+   "n_sum": 3749
+  },
+  {
+   "signal": "ENS>=3",
+   "dir": "SELL",
+   "tp": 2.0,
+   "sl": 1.0,
+   "sig_years": 1,
+   "years": [
+    2013
+   ],
+   "e_sum": 0.0,
+   "n_sum": 6352
+  }
+ ]
+}
