@@ -200,6 +200,9 @@ async def main():
                     log("connect fail — retry")
                     await asyncio.sleep(LOOP_SEC)
                     continue
+                log("reconnected — skip one cycle to let spot quotes flow")
+                await asyncio.sleep(LOOP_SEC)
+                continue
             await cycle(bridge, c)
         except Exception as exc:  # noqa: BLE001
             log(f"cycle error: {exc!r}")
