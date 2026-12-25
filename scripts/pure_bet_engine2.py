@@ -163,8 +163,17 @@ async def cycle(bridge, c):
     if info.equity < init * EQUITY_FLOOR_PCT:
         log(f"guard: equity {info.equity:.0f} < floor — no entries")
         return
-    spread = await bridge.get_spread(SYMBOL)
-    if spread is not None and spread > MAX_SPREAD:
+    quote = await bridge.get_quote(SYMBOL)
+    if quote is None:
+        ok = await bridge.subscribe_spots(SYMBOL)
+        log(f"quote stale — resubscribe ok={ok}")
+        await asyncio.sleep(3)
+        quote = await bridge.get_quote(SYMBOL)
+        if quote is None:
+            log("still no quote — skip cycle")
+            return
+    spread = quote[1] - quote[0]
+    if spread > MAX_SPREAD:
         return
     d = 1 if SIDE == "BUY" else -1
     ref = ind["close"]
@@ -191,6 +200,7 @@ async def main():
     bridge = CTraderBridge(cfg)
     c = db()
     log(f"engine2 spec={TRIGGER} {SIDE} h4={H4_COND} tp={TP_K} sl={SL_K} lot={LOT}")
+    hb = 38  # first heartbeat ~2 cycles in, then every ~30 min
     while True:
         try:
             healthy = await bridge.health_check()
@@ -204,6 +214,17 @@ async def main():
                 await asyncio.sleep(LOOP_SEC)
                 continue
             await cycle(bridge, c)
+            hb += 1
+            if hb >= 40:
+                hb = 0
+                try:
+                    bars = await bridge.get_candles(SYMBOL, "M5", 400)
+                    cc = bars["close"].to_numpy()[:-1] if bars is not None else []
+                    lastpx = float(cc[-1]) if len(cc) else float("nan")
+                except Exception:
+                    lastpx = float("nan")
+                pos = current_open(c)
+                log(f"heartbeat price={lastpx:.2f} pos={'open' if pos else 'flat'} trades={c.execute('SELECT COUNT(*) FROM trades').fetchone()[0]}")
         except Exception as exc:  # noqa: BLE001
             log(f"cycle error: {exc!r}")
             try:
