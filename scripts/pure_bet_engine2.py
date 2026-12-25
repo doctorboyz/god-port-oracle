@@ -188,6 +188,14 @@ async def cycle(bridge, c):
         log(f"order fail: {getattr(res, 'error', 'None')}")
 
 
+async def sleep_until_next_bar():
+    """Wake just after each M5 bar closes — EA-grade reaction time."""
+    now = datetime.now(timezone.utc)
+    sec_in_bucket = (now.minute % 5) * 60 + now.second
+    secs = 300 - sec_in_bucket + 2
+    await asyncio.sleep(max(2, secs))
+
+
 async def main():
     cfg = CTraderConfig(
         name=f"pb2-{ACCT}",
@@ -200,7 +208,7 @@ async def main():
     bridge = CTraderBridge(cfg)
     c = db()
     log(f"engine2 spec={TRIGGER} {SIDE} h4={H4_COND} tp={TP_K} sl={SL_K} lot={LOT}")
-    hb = 38  # first heartbeat ~2 cycles in, then every ~30 min
+    hb = 5  # first heartbeat ~1 bar in, then every ~30 min (6 bars x 5 min)
     while True:
         try:
             healthy = await bridge.health_check()
@@ -215,7 +223,7 @@ async def main():
                 continue
             await cycle(bridge, c)
             hb += 1
-            if hb >= 40:
+            if hb >= 6:
                 hb = 0
                 try:
                     bars = await bridge.get_candles(SYMBOL, "M5", 400)
@@ -231,7 +239,7 @@ async def main():
                 await bridge.disconnect()
             except Exception:
                 pass
-        await asyncio.sleep(LOOP_SEC)
+        await sleep_until_next_bar()
 
 
 if __name__ == "__main__":
